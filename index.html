@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Naale Vastgoed</title>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { 
+            margin: 0; padding: 0; 
+            width: 100%; height: 100%; 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            background: #f0f4f0; color: #333; 
+            overflow: hidden; 
+            touch-action: manipulation; 
+        }
+        
+        .setup { 
+            padding: 20px; 
+            overflow-y: auto; 
+            height: 100%; 
+            width: 100%;
+            background: white; 
+            padding-bottom: 50px; 
+        }
+        .setup h1 { color: #2e7d32; text-align: center; font-size: 24px; margin-bottom: 10px; }
+        .player-row { border: 1px solid #eee; padding: 15px; margin-bottom: 15px; border-radius: 12px; background: #fafafa; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .player-row select, .player-row input { width: 100%; padding: 12px; margin-top: 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; background: white; }
+        button { width: 100%; padding: 15px; background: #4caf50; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; margin-bottom: 10px; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        button:active { transform: translateY(2px); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        button:disabled { background: #bbb; box-shadow: none; cursor: not-allowed; transform: none; }
+        button.red { background: #f44336; margin-top: 10px; }
+        button.blue { background: #2196f3; }
+        button.orange { background: #ff9800; }
+        button.dark { background: #333; }
+        button.purple { background: #9c27b0; }
+        
+        #game-view { height: 100%; width: 100%; flex-direction: column; }
+        .top-bar { background: #2e7d32; color: white; padding: 12px 15px; z-index: 10; display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .status-row { display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: bold; }
+        .pot-badge { font-size: 12px; background: #ff9800; color: white; padding: 3px 8px; border-radius: 12px; font-weight: bold; }
+        .latest-log { font-size: 13px; margin-top: 8px; opacity: 0.95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(0,0,0,0.2); padding: 6px 10px; border-radius: 20px; }
+        
+        .debt-banner { background: #d32f2f; color: white; padding: 10px 15px; font-size: 14px; font-weight: bold; text-align: center; display: flex; justify-content: space-between; align-items: center; }
+        .debt-banner button { width: auto; padding: 6px 12px; margin: 0; font-size: 13px; background: white; color: #d32f2f; }
+
+        .board-container { flex: 1; overflow: auto; position: relative; background: #dcedc8; padding: 20px; touch-action: pan-x pan-y; }
+        .board { min-width: 900px; width: 900px; height: 900px; display: grid; grid-template-columns: repeat(11, 1fr); grid-template-rows: repeat(11, 1fr); gap: 2px; background: #1b5e20; border: 4px solid #1b5e20; border-radius: 5px; margin: auto; }
+        
+        .center-logo { grid-column: 2 / 11; grid-row: 2 / 11; background: #dcedc8; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 40px; font-weight: bold; color: #1b5e20; text-shadow: 2px 2px white; text-align: center; }
+        .center-logo span { font-size: 20px; font-weight: normal; margin-top: 10px; }
+        .center-pot { margin-top: 25px; background: white; padding: 15px 30px; border-radius: 16px; border: 3px solid #ff9800; color: #e65100; font-size: 22px; text-shadow: none; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        .tile { background: white; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 11px; padding: 4px; }
+        .tile.mortgaged { background: #e0e0e0; opacity: 0.75; }
+        .color-bar { position: absolute; top: 0; left: 0; right: 0; height: 18px; border-bottom: 1px solid #ccc; }
+        .tile-name { z-index: 1; font-weight: bold; line-height: 1.1; margin-top: 15px; padding: 0 2px; word-wrap: break-word; pointer-events: none; }
+        .tile-price { position: absolute; bottom: 4px; font-size: 10px; font-weight: bold; pointer-events: none;}
+        .houses-container { position: absolute; top: 1px; left: 0; width: 100%; display: flex; justify-content: center; gap: 1px; font-size: 10px; z-index: 3; }
+        
+        .players-container { position: absolute; display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; align-items: center; z-index: 5; pointer-events: none;}
+        .piece { width: 24px; height: 24px; background: white; border: 2px solid black; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+        .owner-marker { position: absolute; top: 0; left: 0; bottom: 0; right: 0; border: 4px solid transparent; pointer-events: none; z-index: 2; }
+        
+        .bottom-bar { background: white; padding: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; box-shadow: 0 -2px 15px rgba(0,0,0,0.1); z-index: 10; padding-bottom: max(15px, env(safe-area-inset-bottom)); }
+        .bottom-bar button { padding: 12px 5px; margin: 0; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        .bottom-bar button span { font-size: 20px; }
+        
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+        .modal { background: white; width: 100%; max-width: 600px; max-height: 88vh; border-radius: 20px 20px 0 0; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; box-shadow: 0 -5px 20px rgba(0,0,0,0.2); animation: slideUp 0.25s ease-out; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        
+        .modal h2 { margin-top: 0; font-size: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .trade-section { background: #f5f5f5; padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #ddd; }
+        .trade-section h4 { margin: 0 0 10px 0; color: #333; }
+        .trade-section input[type="number"] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; }
+        .checkbox-list label { display: block; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 14px; }
+        .prop-actions { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+        .mini-btn { padding: 5px 8px; font-size: 11px; margin: 0; width: auto; border-radius: 6px; box-shadow: none; }
+        
+        .mode-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+        .mode-tabs button { flex: 1; margin: 0; padding: 12px; font-size: 14px; background: #e0e0e0; color: #333; box-shadow: none; }
+        .mode-tabs button.active-tab { background: #2e7d32; color: white; }
+        .lobby-box { background: #f1f8e9; border: 2px solid #4caf50; border-radius: 12px; padding: 15px; margin-bottom: 15px; text-align: center; }
+        .room-code { font-size: 30px; font-weight: bold; letter-spacing: 6px; color: #1b5e20; background: white; padding: 10px 20px; border-radius: 10px; display: inline-block; margin: 8px 0; border: 2px dashed #4caf50; }
+        .lobby-player { display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #ddd; font-size: 15px; }
+        .online-badge { font-size: 11px; background: #1976d2; color: white; padding: 2px 7px; border-radius: 10px; margin-left: 6px; }
+        .brown { background: #8b4513; color: white; }
+        .lightblue { background: #87ceeb; }
+        .pink { background: #ff69b4; }
+        .orange { background: #ffa500; }
+        .red { background: #ff0000; color: white; }
+        .yellow { background: #ffd700; }
+        .green { background: #008000; color: white; }
+        .blue { background: #0000ff; color: white; }
+    </style>
+</head>
+<body>
+
+    <div id="setup-view" class="setup"><p style="text-align:center;color:#666;">Spel wordt geladen... (Als dit blijft staan, is JavaScript geblokkeerd of is de code beschadigd bij het kopiëren)</p></div>
+
+    <div id="game-view" style="display: none;">
+        <div id="top-bar"></div>
+        <div id="debt-bar"></div>
+        <div class="board-container" id="board-container">
+            <div class="board" id="board"></div>
+        </div>
+        <div id="bottom-bar"></div>
+    </div>
+
+    <div id="modal-container"></div>
+
+    <script>
+        window.onerror = function(msg, url, line) {
+            document.body.innerHTML = '<div style="padding:20px;color:#b71c1c;background:#ffebee;font-family:monospace;height:100vh;overflow:auto;"><h3>JavaScript Fout:</h3><p>' + msg + '</p><p>Regel: ' + line + '</p></div>';
+        };
+
+        // ==========================================
+        // FIREBASE CONFIG (APART PROJECT VOOR NAALE VASTGOED)
+        // Plak hieronder de gegevens van je nieuwe Firebase-project:
+        // ==========================================
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDhlRhNf-Umvyp9Ko-ZsQ8SROfBpKVeYgk",
+            authDomain: "naale-vastgoed.firebaseapp.com",
+            databaseURL: "https://naale-vastgoed-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "naale-vastgoed",
+            storageBucket: "naale-vastgoed.firebasestorage.app",
+            messagingSenderId: "916492336613",
+            appId: "1:916492336613:web:62ef24f5d124f097b7430c",
+            measurementId: "G-ZR5J7J1H99"
+        };
+
+        let db = null;
+        let firebaseReady = false;
+        try {
+            if (typeof firebase !== 'undefined' && FIREBASE_CONFIG.apiKey !== "PLAK_HIER_JE_API_KEY") {
+                if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+                db = firebase.database();
+                firebaseReady = true;
+            }
+        } catch (e) {
+            console.warn("Firebase niet actief (Lokaal spelen werkt wel):", e);
+        }
+
+        let mp = {
+            mode: 'local', // 'local' of 'online'
+            roomCode: null,
+            isHost: false,
+            myPlayerId: null,
+            myName: 'Speler',
+            myPiece: '💎',
+            myColor: '#f44336',
+            joinCodeInput: '',
+            lobbyPlayers: [],
+            roomRef: null
+        };
+
+        function isOnline() { return mp.mode === 'online' && mp.roomCode && db; }
+
+        function isMyTurn() {
+            const p = state.players[state.turn];
+            if (!p) return false;
+            if (!isOnline()) return !p.isAI;
+            return p.id === mp.myPlayerId && !p.isAI;
+        }
+
+        function canControlPlayer(p) {
+            if (!p || p.isAI) return false;
+            if (!isOnline()) return true;
+            return p.id === mp.myPlayerId;
+        }
+
+        function syncToFirebase() {
+            if (!isOnline()) return;
+            const payload = {
+                view: state.view,
+                players: state.players,
+                turn: state.turn,
+                properties: state.properties,
+                houses: state.houses,
+                mortgaged: state.mortgaged,
+                pot: state.pot,
+                chanceDeck: state.chanceDeck,
+                chestDeck: state.chestDeck,
+                pendingDebt: state.pendingDebt,
+                pendingPurchase: state.pendingPurchase,
+                incomingTrade: state.incomingTrade,
+                tradeAttempts: state.tradeAttempts,
+                turnCounter: state.turnCounter,
+                gameOver: state.gameOver,
+                logs: state.logs.slice(-40),
+                diceRolled: state.diceRolled,
+                doublesCount: state.doublesCount
+            };
+            db.ref('rooms/' + mp.roomCode + '/game').set(payload);
+        }
+
+        function listenToRoom(code) {
+            if (mp.roomRef) mp.roomRef.off();
+            mp.roomRef = db.ref('rooms/' + code);
+            mp.roomRef.on('value', (snap) => {
+                const data = snap.val();
+                if (!data) return;
+
+                if (data.lobby) {
+                    mp.lobbyPlayers = Object.values(data.lobby).sort((a, b) => a.id - b.id);
+                }
+
+                if (data.game && data.game.view === 'playing') {
+                    const g = data.game;
+                    const prevPos = state.players[state.turn] ? state.players[state.turn].position : -1;
+                    state.view = g.view;
+                    state.players = g.players || [];
+                    state.turn = g.turn || 0;
+                    state.properties = g.properties || {};
+                    state.houses = g.houses || {};
+                    state.mortgaged = g.mortgaged || {};
+                    state.pot = g.pot || 0;
+                    state.chanceDeck = g.chanceDeck || [];
+                    state.chestDeck = g.chestDeck || [];
+                    state.pendingDebt = g.pendingDebt || null;
+                    state.pendingPurchase = g.pendingPurchase || null;
+                    state.incomingTrade = g.incomingTrade || null;
+                    state.tradeAttempts = g.tradeAttempts || {};
+                    state.turnCounter = g.turnCounter || 0;
+                    state.gameOver = g.gameOver || null;
+                    state.logs = g.logs || ["Welkom in Nijlen!"];
+                    state.diceRolled = !!g.diceRolled;
+                    state.doublesCount = g.doublesCount || 0;
+
+                    triggerRender(false);
+                    const curP = state.players[state.turn];
+                    if (curP && curP.position !== prevPos) scrollToPlayer(curP.position);
+                    if (mp.isHost) checkAITurn();
+                } else {
+                    triggerRender(false);
+                }
+            });
+        }
+
+        window.setSetupMode = function(mode) {
+            mp.mode = mode;
+            triggerRender(false);
+        }
+
+        window.createOnlineRoom = function() {
+            if (!firebaseReady) {
+                alert("Firebase is nog niet ingesteld! Plak eerst je eigen Firebase-configuratie bovenaan in het bestand.");
+                return;
+            }
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            mp.roomCode = code;
+            mp.isHost = true;
+            mp.myPlayerId = 0;
+
+            const hostPlayer = {
+                id: 0, name: mp.myName || 'Host', isAI: false,
+                piece: mp.myPiece, color: mp.myColor
+            };
+            db.ref('rooms/' + code).set({
+                createdAt: Date.now(),
+                lobby: { 0: hostPlayer },
+                game: null
+            }).then(() => {
+                listenToRoom(code);
+            });
+        }
+
+        window.joinOnlineRoom = function() {
+            if (!firebaseReady) {
+                alert("Firebase is nog niet ingesteld! Plak eerst je eigen Firebase-configuratie bovenaan in het bestand.");
+                return;
+            }
+            const code = (mp.joinCodeInput || '').trim().toUpperCase();
+            if (code.length < 4) { alert("Vul een geldige 4-letter kamercode in."); return; }
+
+            db.ref('rooms/' + code).once('value').then((snap) => {
+                const data = snap.val();
+                if (!data || !data.lobby) { alert("Kamer niet gevonden!"); return; }
+                if (data.game && data.game.view === 'playing') { alert("Dit spel is al gestart!"); return; }
+
+                const existing = Object.values(data.lobby);
+                if (existing.length >= 6) { alert("Kamer is vol (max 6 spelers)!"); return; }
+
+                const newId = existing.length;
+                mp.roomCode = code;
+                mp.isHost = false;
+                mp.myPlayerId = newId;
+
+                const newPlayer = {
+                    id: newId, name: mp.myName || `Speler ${newId + 1}`, isAI: false,
+                    piece: mp.myPiece, color: mp.myColor
+                };
+                db.ref('rooms/' + code + '/lobby/' + newId).set(newPlayer).then(() => {
+                    listenToRoom(code);
+                });
+            });
+        }
+
+        window.addOnlineBot = function() {
+            if (!mp.isHost || !mp.roomCode || mp.lobbyPlayers.length >= 6) return;
+            const newId = mp.lobbyPlayers.length;
+            const bot = {
+                id: newId,
+                name: `Computer ${newId}`,
+                isAI: true,
+                piece: PIECES[newId % PIECES.length].icon,
+                color: COLORS[newId % COLORS.length]
+            };
+            db.ref('rooms/' + mp.roomCode + '/lobby/' + newId).set(bot);
+        }
+
+        window.leaveOnlineRoom = function() {
+            if (mp.roomRef) mp.roomRef.off();
+            mp.roomRef = null;
+            mp.roomCode = null;
+            mp.isHost = false;
+            mp.myPlayerId = null;
+            mp.lobbyPlayers = [];
+            triggerRender(false);
+        }
+
+        window.startOnlineGame = function() {
+            if (!mp.isHost || mp.lobbyPlayers.length < 2) {
+                alert("Je hebt minstens 2 spelers nodig om te starten (voeg eventueel een Computer toe).");
+                return;
+            }
+            state.setupPlayers = mp.lobbyPlayers.map(p => ({ ...p }));
+            startGame();
+        }
+
+        const HOUSE_PRICES = { brown: 50, lightblue: 50, pink: 100, orange: 100, red: 150, yellow: 150, green: 200, blue: 200 };
+        const RENT_MULT = [1, 5, 15, 40, 50, 60];
+
+        const BOARD_DATA = [
+            { id: 0, name: "START", type: "go" },
+            { id: 1, name: "Heikant (Bevel)", type: "prop", color: "brown", price: 60, rent: 2 },
+            { id: 2, name: "Gemeentekas", type: "chest" },
+            { id: 3, name: "Bevel-Dorp", type: "prop", color: "brown", price: 60, rent: 4 },
+            { id: 4, name: "Inkomstenbelasting", type: "tax", amount: 200 },
+            { id: 5, name: "Station Nijlen", type: "station", price: 200, rent: 25 },
+            { id: 6, name: "Lindekens", type: "prop", color: "lightblue", price: 100, rent: 6 },
+            { id: 7, name: "Dorpsnieuws", type: "chance" },
+            { id: 8, name: "Liersesteenweg", type: "prop", color: "lightblue", price: 100, rent: 6 },
+            { id: 9, name: "Kessel-Dorp", type: "prop", color: "lightblue", price: 120, rent: 8 },
+            { id: 10, name: "Gevangenis", type: "jail" },
+            { id: 11, name: "Broechemse stw", type: "prop", color: "pink", price: 140, rent: 10 },
+            { id: 12, name: "Fluvius", type: "utility", price: 150 },
+            { id: 13, name: "Herenthoutsew.", type: "prop", color: "pink", price: 140, rent: 10 },
+            { id: 14, name: "Kesselbaan", type: "prop", color: "pink", price: 160, rent: 12 },
+            { id: 15, name: "Station Kessel", type: "station", price: 200, rent: 25 },
+            { id: 16, name: "Grote Netevallei", type: "prop", color: "orange", price: 180, rent: 14 },
+            { id: 17, name: "Gemeentekas", type: "chest" },
+            { id: 18, name: "Kruiskensberg", type: "prop", color: "orange", price: 180, rent: 14 },
+            { id: 19, name: "Beekpark", type: "prop", color: "orange", price: 200, rent: 16 },
+            { id: 20, name: "Gratis Parking", type: "parking" },
+            { id: 21, name: "St Willibrordus", type: "prop", color: "red", price: 220, rent: 18 },
+            { id: 22, name: "Dorpsnieuws", type: "chance" },
+            { id: 23, name: "Fort v Kessel", type: "prop", color: "red", price: 220, rent: 18 },
+            { id: 24, name: "Lieckens", type: "prop", color: "red", price: 240, rent: 20 },
+            { id: 25, name: "Station Bouwel", type: "station", price: 200, rent: 25 },
+            { id: 26, name: "Kerkstraat", type: "prop", color: "yellow", price: 260, rent: 22 },
+            { id: 27, name: "Katerstraat", type: "prop", color: "yellow", price: 260, rent: 22 },
+            { id: 28, name: "Pidpa", type: "utility", price: 150 },
+            { id: 29, name: "Bouwelsestw", type: "prop", color: "yellow", price: 280, rent: 24 },
+            { id: 30, name: "Naar de Gevangenis", type: "gotojail" },
+            { id: 31, name: "Nonnenstraat", type: "prop", color: "green", price: 300, rent: 26 },
+            { id: 32, name: "Gemeenteplein", type: "prop", color: "green", price: 300, rent: 26 },
+            { id: 33, name: "Gemeentekas", type: "chest" },
+            { id: 34, name: "A. Hermanspl.", type: "prop", color: "green", price: 320, rent: 28 },
+            { id: 35, name: "Station Lier", type: "station", price: 200, rent: 25 },
+            { id: 36, name: "Dorpsnieuws", type: "chance" },
+            { id: 37, name: "Albertkanaal", type: "prop", color: "blue", price: 350, rent: 35 },
+            { id: 38, name: "Luxe Belasting", type: "tax", amount: 100 },
+            { id: 39, name: "Statiestraat", type: "prop", color: "blue", price: 400, rent: 50 }
+        ];
+
+        const CHANCE_CARDS = [
+            { text: "Bankfout in uw voordeel: +€50", type: "money", amount: 50 },
+            { text: "Snelheidsboete: -€50 (naar pot)", type: "money", amount: -50 },
+            { text: "Nete-overstroming! Ga 3 plaatsen terug.", type: "moveRel", steps: -3 },
+            { text: "Ga verder naar Broechemsesteenweg (langs Start +€200).", type: "moveTo", target: 11, passGo: true },
+            { text: "Ga verder naar Station Kessel (langs Start +€200).", type: "moveTo", target: 15, passGo: true },
+            { text: "Ga verder naar Slijperij Lieckens (langs Start +€200).", type: "moveTo", target: 24, passGo: true },
+            { text: "Ga verder naar Statiestraat.", type: "moveTo", target: 39, passGo: true },
+            { text: "Ga verder naar Start!", type: "moveTo", target: 0, passGo: false },
+            { text: "Ga terug naar Heikant (Bevel).", type: "moveTo", target: 1, passGo: false },
+            { text: "Straatgeld: betaal €25 per huis en €125 per hotel.", type: "repairs", house: 25, hotel: 125 }
+        ];
+
+        const CHEST_CARDS = [
+            { text: "Kleine meevaller: +€50", type: "money", amount: 50 },
+            { text: "Kleine boete: -€50 (naar pot)", type: "money", amount: -50 },
+            { text: "Diamant-erfgoed gevonden! +€200", type: "money", amount: 200 },
+            { text: "Premie ontvangen: +€150", type: "money", amount: 150 },
+            { text: "Belastingteruggave: +€100", type: "money", amount: 100 },
+            { text: "Kermiswinst: +€100", type: "money", amount: 100 },
+            { text: "Doktersrekening: -€75", type: "money", amount: -75 },
+            { text: "Parkeerboete: -€75", type: "money", amount: -75 },
+            { text: "Gemeentebelasting: -€75", type: "money", amount: -75 },
+            { text: "Verzekeringspremie: -€75", type: "money", amount: -75 },
+            { text: "Ziekenhuiskosten: -€100", type: "money", amount: -100 },
+            { text: "Schoolgeld betalen: -€100", type: "money", amount: -100 },
+            { text: "Grote herstelling: -€150", type: "money", amount: -150 },
+            { text: "Ga verder naar Start!", type: "moveTo", target: 0, passGo: false }
+        ];
+
+        const PIECES = [
+            { icon: '💎', name: 'Diamant' }, { icon: '💿', name: 'Schijfke' },
+            { icon: '👙', name: 'Tetje' }, { icon: '🍺', name: 'Viswijf' },
+            { icon: '🦇', name: 'Vleermuis' }, { icon: '🚜', name: 'Boerenkar' }
+        ];
+        const COLORS = ['#f44336', '#2196f3', '#4caf50', '#ff9800', '#9c27b0', '#000000'];
+
+        let state = {
+            view: 'setup',
+            setupPlayers: [
+                { name: 'Ik', isAI: false, piece: '💎', color: COLORS[0] },
+                { name: 'Computer 1', isAI: true, piece: '🦇', color: COLORS[1] },
+                { name: 'Computer 2', isAI: true, piece: '🍺', color: COLORS[2] }
+            ],
+            players: [],
+            turn: 0,
+            properties: {},
+            houses: {},
+            mortgaged: {},
+            pot: 0,
+            chanceDeck: [],
+            chestDeck: [],
+            pendingDebt: null,
+            pendingPurchase: null, // { playerId, propId, price }
+            incomingTrade: null,
+            tradeAttempts: {}, // { key: { count, lastTurn } }
+            turnCounter: 0,
+            gameOver: null, // { won: bool, title: string, message: string }
+            isClosed: false,
+            logs: ["Welkom in Nijlen!"],
+            diceRolled: false,
+            doublesCount: 0,
+            showInventory: false,
+            showTrade: false,
+            tradeData: null,
+            aiTimeout: null
+        };
+
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function drawCard(deckType) {
+            if (deckType === 'chance') {
+                if (state.chanceDeck.length === 0) state.chanceDeck = shuffle(CHANCE_CARDS);
+                return state.chanceDeck.pop();
+            } else {
+                if (state.chestDeck.length === 0) state.chestDeck = shuffle(CHEST_CARDS);
+                return state.chestDeck.pop();
+            }
+        }
+
+        function getGridPos(id) {
+            if (id >= 0 && id <= 10) return { row: 11, col: 11 - id };
+            if (id >= 11 && id <= 20) return { row: 11 - (id - 10), col: 1 };
+            if (id >= 21 && id <= 30) return { row: 1, col: 1 + (id - 20) };
+            if (id >= 31 && id <= 39) return { row: 1 + (id - 30), col: 11 };
+            return { row: 1, col: 1 };
+        }
+
+        function addLog(msg) {
+            state.logs.push(msg);
+            renderTopBar();
+            renderModals();
+        }
+
+        function triggerRender(shouldSync = true) {
+            if (state.view === 'setup') {
+                document.getElementById('setup-view').style.display = 'block';
+                document.getElementById('game-view').style.display = 'none';
+                document.getElementById('modal-container').innerHTML = '';
+                renderSetup();
+            } else {
+                document.getElementById('setup-view').style.display = 'none';
+                document.getElementById('game-view').style.display = 'flex';
+                renderTopBar();
+                renderDebtBar();
+                renderBoard();
+                renderBottomBar();
+                renderModals();
+                if (shouldSync && isOnline()) syncToFirebase();
+            }
+        }
+
+        function ownsFullSet(ownerId, color, customProps = state.properties) {
+            if (!color) return false;
+            const colorProps = BOARD_DATA.filter(p => p.color === color);
+            return colorProps.every(p => customProps[p.id] === ownerId);
+        }
+
+        function colorHasHouses(color) {
+            return BOARD_DATA.filter(p => p.color === color).some(p => (state.houses[p.id] || 0) > 0);
+        }
+
+        // --- SCHULDEN, HYPOTHEEK & FAILLISSEMENT ---
+
+        function chargePlayer(pid, amount, creditorId = null, toPot = false, reason = "Betaling") {
+            const p = state.players.find(x => x.id === pid);
+            if (!p || p.bankrupt || amount <= 0) return true;
+
+            if (p.money >= amount) {
+                p.money -= amount;
+                if (creditorId !== null) {
+                    const cred = state.players.find(x => x.id === creditorId);
+                    if (cred && !cred.bankrupt) cred.money += amount;
+                }
+                if (toPot) state.pot += amount;
+                return true;
+            }
+
+            if (p.isAI) {
+                raiseCashForAI(p, amount);
+                if (p.money >= amount) {
+                    p.money -= amount;
+                    if (creditorId !== null) {
+                        const cred = state.players.find(x => x.id === creditorId);
+                        if (cred && !cred.bankrupt) cred.money += amount;
+                    }
+                    if (toPot) state.pot += amount;
+                    return true;
+                } else {
+                    declareBankruptcy(p.id, creditorId, toPot);
+                    return false;
+                }
+            } else {
+                state.pendingDebt = { playerId: pid, amount, creditorId, toPot, reason };
+                state.showInventory = true;
+                addLog(`⚠️ ${p.name} komt €${amount - p.money} tekort voor ${reason}!`);
+                triggerRender();
+                return false;
+            }
+        }
+
+        function raiseCashForAI(p, targetAmount) {
+            let safety = 0;
+            while (p.money < targetAmount && safety < 50) {
+                safety++;
+                const propWithHouse = BOARD_DATA.find(pr => state.properties[pr.id] === p.id && (state.houses[pr.id] || 0) > 0);
+                if (propWithHouse) {
+                    const refund = Math.floor(HOUSE_PRICES[propWithHouse.color] / 2);
+                    state.houses[propWithHouse.id]--;
+                    p.money += refund;
+                    addLog(`${p.name} verkoopt huis op ${propWithHouse.name} (+€${refund}).`);
+                } else {
+                    break;
+                }
+            }
+            if (p.money < targetAmount) {
+                const owned = BOARD_DATA.filter(pr => state.properties[pr.id] === p.id && !state.mortgaged[pr.id]);
+                for (let pr of owned) {
+                    if (p.money >= targetAmount) break;
+                    const loan = Math.floor(pr.price / 2);
+                    state.mortgaged[pr.id] = true;
+                    p.money += loan;
+                    addLog(`${p.name} legt ${pr.name} in hypotheek (+€${loan}).`);
+                }
+            }
+        }
+
+        window.payPendingDebt = function() {
+            if (!state.pendingDebt) return;
+            const d = state.pendingDebt;
+            const p = state.players.find(x => x.id === d.playerId);
+            if (p.money >= d.amount) {
+                p.money -= d.amount;
+                if (d.creditorId !== null) {
+                    const cred = state.players.find(x => x.id === d.creditorId);
+                    if (cred && !cred.bankrupt) cred.money += d.amount;
+                }
+                if (d.toPot) state.pot += d.amount;
+                addLog(`✅ ${p.name} heeft €${d.amount} betaald (${d.reason}).`);
+                state.pendingDebt = null;
+                state.showInventory = false;
+                triggerRender();
+            } else {
+                alert(`Je hebt nog €${d.amount - p.money} extra nodig!`);
+            }
+        }
+
+        window.declareBankruptcy = function(pid, creditorId = null, toPot = false) {
+            const p = state.players.find(x => x.id === pid);
+            if (!p || p.bankrupt) return;
+
+            const remainingCash = p.money;
+            p.money = 0;
+            p.bankrupt = true;
+
+            if (creditorId !== null) {
+                const cred = state.players.find(x => x.id === creditorId);
+                if (cred && !cred.bankrupt) cred.money += remainingCash;
+            } else if (toPot) {
+                state.pot += remainingCash;
+            }
+
+            Object.keys(state.properties).forEach(k => {
+                if (state.properties[k] === pid) {
+                    delete state.properties[k];
+                    delete state.houses[k];
+                    delete state.mortgaged[k];
+                }
+            });
+
+            if (state.pendingDebt && state.pendingDebt.playerId === pid) {
+                state.pendingDebt = null;
+            }
+            addLog(`💀 ${p.name} is FAILLIET en ligt uit het spel!`);
+
+            const activePlayers = state.players.filter(x => !x.bankrupt);
+            const activeHumans = activePlayers.filter(x => !x.isAI);
+            const hadHumans = state.players.some(x => !x.isAI);
+
+            if (activePlayers.length === 1) {
+                clearTimeout(state.aiTimeout);
+                const winner = activePlayers[0];
+                const humanWon = !winner.isAI;
+                addLog(`🏆 ${winner.name} wint het spel!`);
+                state.gameOver = {
+                    won: humanWon,
+                    title: humanWon ? "🏆 GEWONNEN!" : "💀 VERLOREN!",
+                    message: humanWon
+                        ? `Proficiat ${winner.piece} ${winner.name}! Je hebt heel Nijlen opgekocht met €${winner.money} op zak.`
+                        : `${winner.piece} ${winner.name} heeft gewonnen. Volgende keer beter!`
+                };
+                state.showInventory = false;
+                state.showTrade = false;
+                triggerRender();
+                return;
+            } else if (hadHumans && activeHumans.length === 0) {
+                clearTimeout(state.aiTimeout);
+                addLog(`💀 Alle menselijke spelers zijn failliet. Spel afgelopen!`);
+                state.gameOver = {
+                    won: false,
+                    title: "💀 VERLOREN!",
+                    message: `Je bent failliet gegaan in Nijlen. De computers nemen het vastgoedimperium over.`
+                };
+                state.showInventory = false;
+                state.showTrade = false;
+                triggerRender();
+                return;
+            } else if (state.players[state.turn].id === pid) {
+                state.diceRolled = true;
+                handleEndTurn();
+                return;
+            }
+            state.showInventory = false;
+            triggerRender();
+        }
+
+        // --- HUIZEN & HYPOTHEKEN ACTIES ---
+
+        window.buildHouse = function(propId) {
+            const prop = BOARD_DATA[propId];
+            const ownerId = state.properties[propId];
+            const player = state.players.find(p => p.id === ownerId);
+            const cost = HOUSE_PRICES[prop.color];
+
+            const colorProps = BOARD_DATA.filter(p => p.color === prop.color);
+            if (colorProps.some(p => state.mortgaged[p.id])) {
+                alert("Je mag niet bouwen zolang een straat in deze kleur onder hypotheek staat.");
+                return;
+            }
+            const minHouses = Math.min(...colorProps.map(p => state.houses[p.id] || 0));
+            const currentHouses = state.houses[propId] || 0;
+
+            if (currentHouses > minHouses) {
+                alert("Je moet gelijkmatig bouwen! Bouw eerst op je andere straten van deze kleur.");
+                return;
+            }
+            if (player.money >= cost && currentHouses < 5) {
+                player.money -= cost;
+                state.houses[propId] = currentHouses + 1;
+                addLog(`${player.name} bouwt op ${prop.name} (-€${cost}).`);
+                triggerRender();
+            } else if (player.money < cost) {
+                alert("Je hebt niet genoeg geld!");
+            }
+        }
+
+        window.sellHouse = function(propId) {
+            const prop = BOARD_DATA[propId];
+            const ownerId = state.properties[propId];
+            const player = state.players.find(p => p.id === ownerId);
+            const currentHouses = state.houses[propId] || 0;
+            if (currentHouses <= 0) return;
+
+            const colorProps = BOARD_DATA.filter(p => p.color === prop.color);
+            const maxHouses = Math.max(...colorProps.map(p => state.houses[p.id] || 0));
+            if (currentHouses < maxHouses) {
+                alert("Verkoop gelijkmatig! Breek eerst af waar de meeste huizen staan.");
+                return;
+            }
+
+            const refund = Math.floor(HOUSE_PRICES[prop.color] / 2);
+            state.houses[propId] = currentHouses - 1;
+            player.money += refund;
+            addLog(`${player.name} breekt af op ${prop.name} (+€${refund}).`);
+            triggerRender();
+        }
+
+        window.mortgageProp = function(propId) {
+            const prop = BOARD_DATA[propId];
+            const ownerId = state.properties[propId];
+            const player = state.players.find(p => p.id === ownerId);
+            if (state.mortgaged[propId]) return;
+            if (prop.color && colorHasHouses(prop.color)) {
+                alert("Verkoop eerst alle huizen in deze kleurserie voordat je een hypotheek neemt.");
+                return;
+            }
+            const loan = Math.floor(prop.price / 2);
+            state.mortgaged[propId] = true;
+            player.money += loan;
+            addLog(`${player.name} legt ${prop.name} in hypotheek (+€${loan}).`);
+            triggerRender();
+        }
+
+        window.unmortgageProp = function(propId) {
+            const prop = BOARD_DATA[propId];
+            const ownerId = state.properties[propId];
+            const player = state.players.find(p => p.id === ownerId);
+            if (!state.mortgaged[propId]) return;
+
+            const repay = Math.round((prop.price / 2) * 1.1);
+            if (player.money < repay) {
+                alert(`Je hebt €${repay} nodig om de hypotheek af te lossen.`);
+                return;
+            }
+            player.money -= repay;
+            state.mortgaged[propId] = false;
+            addLog(`${player.name} lost hypotheek op ${prop.name} af (-€${repay}).`);
+            triggerRender();
+        }
+
+        // --- SLIMME AI & ONDERLINGE HANDEL ---
+
+        function evaluateTradeForAI(aiPlayer, otherPlayer, aiGivesProps, aiGetsProps, aiGivesCash, aiGetsCash) {
+            const afterProps = { ...state.properties };
+            aiGivesProps.forEach(id => afterProps[id] = otherPlayer.id);
+            aiGetsProps.forEach(id => afterProps[id] = aiPlayer.id);
+
+            const aiCompletedSet = aiGetsProps.some(id => {
+                const c = BOARD_DATA[id].color;
+                return c && !ownsFullSet(aiPlayer.id, c, state.properties) && ownsFullSet(aiPlayer.id, c, afterProps);
+            });
+
+            const otherCompletedSet = aiGivesProps.some(id => {
+                const c = BOARD_DATA[id].color;
+                return c && !ownsFullSet(otherPlayer.id, c, state.properties) && ownsFullSet(otherPlayer.id, c, afterProps);
+            });
+
+            // Win-win ruil waarbij beiden een kleurset compleet maken
+            if (aiCompletedSet && otherCompletedSet) {
+                return (aiGivesCash - aiGetsCash) <= 150;
+            }
+
+            const stationIds = [5, 15, 25, 35];
+            const utilIds = [12, 28];
+            const aiStationsBefore = stationIds.filter(id => state.properties[id] === aiPlayer.id).length;
+            const otherStationsBefore = stationIds.filter(id => state.properties[id] === otherPlayer.id).length;
+            const aiUtilsBefore = utilIds.filter(id => state.properties[id] === aiPlayer.id).length;
+            const otherUtilsBefore = utilIds.filter(id => state.properties[id] === otherPlayer.id).length;
+
+            // Waarde van wat de AI krijgt
+            let aiGetsVal = aiGetsCash;
+            let aiStationsGained = 0;
+            aiGetsProps.forEach(id => {
+                const pr = BOARD_DATA[id];
+                let mult = 1.0;
+                if (pr.color) {
+                    const sameColorOwned = BOARD_DATA.filter(x => x.color === pr.color && state.properties[x.id] === aiPlayer.id).length;
+                    const totalInColor = BOARD_DATA.filter(x => x.color === pr.color).length;
+                    if (sameColorOwned + 1 >= totalInColor) mult = 2.6;
+                    else if (sameColorOwned > 0) mult = 1.45;
+                } else if (pr.type === 'station') {
+                    aiStationsGained++;
+                    const totalAfter = aiStationsBefore + aiStationsGained;
+                    if (totalAfter >= 4) mult = 2.8;
+                    else if (totalAfter === 3) mult = 2.1;
+                    else if (totalAfter === 2) mult = 1.5;
+                } else if (pr.type === 'utility') {
+                    if (aiUtilsBefore >= 1) mult = 1.8;
+                }
+                aiGetsVal += pr.price * mult;
+            });
+
+            // Waarde van wat de AI weggeeft (bescherm tegen goedkoop stations/sets weggeven!)
+            let aiGivesVal = aiGivesCash;
+            let otherStationsGained = 0;
+            aiGivesProps.forEach(id => {
+                const pr = BOARD_DATA[id];
+                let mult = 1.05; // Kleine standaardmarge zodat AI niet zomaar tegen face-value verkoopt
+                if (pr.color) {
+                    if (ownsFullSet(aiPlayer.id, pr.color, state.properties)) mult = 4.5;
+                    else {
+                        const otherHas = BOARD_DATA.filter(x => x.color === pr.color && state.properties[x.id] === otherPlayer.id).length;
+                        const totalInColor = BOARD_DATA.filter(x => x.color === pr.color).length;
+                        if (otherHas + 1 >= totalInColor) mult = 2.8; // Maakt set van tegenstander compleet
+                        else if (otherHas > 0) mult = 1.5;
+                    }
+                } else if (pr.type === 'station') {
+                    otherStationsGained++;
+                    const otherAfter = otherStationsBefore + otherStationsGained;
+                    if (otherAfter >= 4) mult = 3.8; // 4de station = €200 huur, bijna niet te koop!
+                    else if (otherAfter === 3) mult = 2.7; // 3de station = €100 huur
+                    else if (otherAfter === 2) mult = 1.8; // 2de station = €50 huur
+                    else if (aiStationsBefore >= 2) mult = 1.9; // AI wil eigen stations-reeks niet opbreken
+                } else if (pr.type === 'utility') {
+                    if (otherUtilsBefore >= 1) mult = 2.4; // Beide nutsvoorzieningen = 10x dobbelsteen
+                    else if (aiUtilsBefore >= 2) mult = 2.2;
+                }
+                aiGivesVal += pr.price * mult;
+            });
+
+            // Extra bescherming: geef nooit een 4de station of kleurset weg voor alleen maar cash onder 2.5x waarde
+            const givingCriticalAsset = aiGivesProps.some(id => {
+                const pr = BOARD_DATA[id];
+                if (pr.type === 'station' && (otherStationsBefore + otherStationsGained) >= 3) return true;
+                if (pr.color) {
+                    const otherHas = BOARD_DATA.filter(x => x.color === pr.color && state.properties[x.id] === otherPlayer.id).length;
+                    const totalInColor = BOARD_DATA.filter(x => x.color === pr.color).length;
+                    if (otherHas + 1 >= totalInColor) return true;
+                }
+                return false;
+            });
+
+            if (givingCriticalAsset && !aiCompletedSet && aiGetsProps.length === 0) {
+                // Alleen cash voor een kritieke kaart? Dan moet het bod echt stevig zijn
+                return aiGetsVal >= aiGivesVal * 1.15;
+            }
+
+            return aiGetsVal >= aiGivesVal;
+        }
+
+        function aiTryTrade(ai) {
+            if (state.incomingTrade) return;
+            const others = state.players.filter(p => p.id !== ai.id && !p.bankrupt);
+            if (others.length === 0) return;
+
+            const colors = Object.keys(HOUSE_PRICES);
+            for (let color of colors) {
+                const setProps = BOARD_DATA.filter(p => p.color === color);
+                const missing = setProps.filter(p => state.properties[p.id] !== ai.id);
+                if (missing.length === 1) {
+                    const wantedProp = missing[0];
+                    const ownerId = state.properties[wantedProp.id];
+                    if (ownerId === undefined) continue;
+                    const owner = state.players.find(p => p.id === ownerId);
+                    if (!owner || owner.bankrupt) continue;
+
+                    let swapProp = null;
+                    for (let otherColor of colors) {
+                        if (otherColor === color) continue;
+                        const oSet = BOARD_DATA.filter(p => p.color === otherColor);
+                        const oMissing = oSet.filter(p => state.properties[p.id] !== owner.id);
+                        if (oMissing.length === 1 && state.properties[oMissing[0].id] === ai.id && !colorHasHouses(otherColor)) {
+                            swapProp = oMissing[0];
+                            break;
+                        }
+                    }
+
+                    if (owner.isAI) {
+                        // AI <-> AI handel
+                        if (swapProp && !colorHasHouses(color)) {
+                            state.properties[wantedProp.id] = ai.id;
+                            state.properties[swapProp.id] = owner.id;
+                            addLog(`🤝 ${ai.name} en ${owner.name} ruilen ${swapProp.name} voor ${wantedProp.name} (beiden een set!).`);
+                            return;
+                        } else if (!colorHasHouses(color) && ai.money > wantedProp.price * 2 + 150) {
+                            const offerCash = Math.round(wantedProp.price * 2.0);
+                            if (evaluateTradeForAI(owner, ai, [wantedProp.id], [], 0, offerCash)) {
+                                ai.money -= offerCash;
+                                owner.money += offerCash;
+                                state.properties[wantedProp.id] = ai.id;
+                                addLog(`🤝 ${ai.name} koopt ${wantedProp.name} van ${owner.name} voor €${offerCash}.`);
+                                return;
+                            }
+                        }
+                    } else {
+                        // AI -> Mens handelsvoorstel met slimme escalatie (niet steeds hetzelfde bod herhalen)
+                        const tradeKey = `${ai.id}-${wantedProp.id}`;
+                        const attempt = state.tradeAttempts[tradeKey] || { count: 0, lastTurn: -99 };
+                        // Max 3 pogingen, daarna 12 beurten rust; tussen pogingen 3 beurten wachten
+                        if (attempt.count >= 3 && (state.turnCounter - attempt.lastTurn) < 12) continue;
+                        if (attempt.count > 0 && (state.turnCounter - attempt.lastTurn) < 3) continue;
+
+                        const nextAttempt = attempt.count >= 3 ? 1 : attempt.count + 1;
+
+                        if (swapProp && !colorHasHouses(color)) {
+                            // Poging 1: pure ruil. Poging 2: ruil + €100. Poging 3: ruil + €200
+                            const sweetener = nextAttempt === 1 ? 0 : (nextAttempt === 2 ? 100 : 200);
+                            if (ai.money < sweetener + 100) continue;
+                            state.incomingTrade = {
+                                fromId: ai.id,
+                                toId: owner.id,
+                                offerProps: [swapProp.id],
+                                askProps: [wantedProp.id],
+                                offerCash: sweetener,
+                                askCash: 0,
+                                tradeKey: tradeKey,
+                                reason: sweetener > 0
+                                    ? `Verbeterd bod! Ruil + €${sweetener} extra zodat jullie allebei een set hebben.`
+                                    : "Beiden maken hiermee een volledige kleurset!"
+                            };
+                            addLog(`📩 ${ai.name} doet een ${sweetener > 0 ? 'verbeterd ' : ''}ruilvoorstel aan ${owner.name}!`);
+                            return;
+                        } else if (!colorHasHouses(color)) {
+                            // Escalatie van cash-bod: 1.6x -> 2.1x -> 2.6x
+                            const mults = [1.6, 2.1, 2.6];
+                            const mult = mults[nextAttempt - 1] || 2.6;
+                            const offerCash = Math.round((wantedProp.price * mult) / 10) * 10;
+                            if (ai.money > offerCash + 150) {
+                                state.incomingTrade = {
+                                    fromId: ai.id,
+                                    toId: owner.id,
+                                    offerProps: [],
+                                    askProps: [wantedProp.id],
+                                    offerCash: offerCash,
+                                    askCash: 0,
+                                    tradeKey: tradeKey,
+                                    reason: nextAttempt > 1
+                                        ? `${ai.name} verhoogt het bod naar €${offerCash} (poging ${nextAttempt})!`
+                                        : `${ai.name} biedt €${offerCash} voor jouw kaart.`
+                                };
+                                addLog(`📩 ${ai.name} biedt €${offerCash} op ${wantedProp.name}!`);
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        window.respondIncomingTrade = function(accepted) {
+            const tr = state.incomingTrade;
+            if (!tr) return;
+            const fromP = state.players.find(p => p.id === tr.fromId);
+            const toP = state.players.find(p => p.id === tr.toId);
+
+            if (accepted && fromP && toP && !fromP.bankrupt && !toP.bankrupt) {
+                fromP.money = fromP.money - tr.offerCash + tr.askCash;
+                toP.money = toP.money - tr.askCash + tr.offerCash;
+                tr.offerProps.forEach(id => { state.properties[id] = toP.id; state.houses[id] = 0; });
+                tr.askProps.forEach(id => { state.properties[id] = fromP.id; state.houses[id] = 0; });
+                delete state.tradeAttempts[tr.tradeKey];
+                addLog(`✅ ${toP.name} accepteert het handelsvoorstel van ${fromP.name}!`);
+            } else {
+                const prev = state.tradeAttempts[tr.tradeKey] || { count: 0, lastTurn: 0 };
+                state.tradeAttempts[tr.tradeKey] = { count: prev.count + 1, lastTurn: state.turnCounter };
+                addLog(`❌ ${toP.name} weigert het handelsvoorstel van ${fromP.name}.`);
+            }
+
+            state.incomingTrade = null;
+            triggerRender();
+            checkAITurn();
+        }
+
+        function aiManageAssets(p) {
+            const mortProps = BOARD_DATA.filter(pr => state.properties[pr.id] === p.id && state.mortgaged[pr.id]);
+            for (let pr of mortProps) {
+                const repay = Math.round((pr.price / 2) * 1.1);
+                if (p.money > repay + 250) {
+                    p.money -= repay;
+                    state.mortgaged[pr.id] = false;
+                    addLog(`${p.name} lost hypotheek op ${pr.name} af.`);
+                }
+            }
+            aiTryTrade(p);
+            // Snel en agressief bouwen: blijf huizen/hotels zetten zolang er genoeg budget is!
+            const reserve = 150;
+            let builtCount = 0;
+            let builtThisPass = true;
+            while (builtThisPass && p.money > reserve && builtCount < 15) {
+                builtThisPass = false;
+                // Sorteer duurste straten eerst voor maximaal rendement
+                const ownedProps = BOARD_DATA
+                    .filter(pr => state.properties[pr.id] === p.id && pr.color)
+                    .sort((a, b) => b.price - a.price);
+
+                for (let pr of ownedProps) {
+                    if (ownsFullSet(p.id, pr.color) && !BOARD_DATA.filter(x => x.color === pr.color).some(x => state.mortgaged[x.id])) {
+                        const cost = HOUSE_PRICES[pr.color];
+                        const current = state.houses[pr.id] || 0;
+                        const colorProps = BOARD_DATA.filter(x => x.color === pr.color);
+                        const minH = Math.min(...colorProps.map(x => state.houses[x.id] || 0));
+                        if (current === minH && current < 5 && p.money >= cost + reserve) {
+                            p.money -= cost;
+                            state.houses[pr.id] = current + 1;
+                            builtCount++;
+                            builtThisPass = true;
+                        }
+                    }
+                }
+            }
+            if (builtCount > 0) {
+                addLog(`🏗️ ${p.name} bouwt in één beurt ${builtCount} ${builtCount === 1 ? 'huis/hotel' : 'huizen/hotels'}!`);
+            }
+        }
+
+        // --- BASIS SPELACTIES ---
+
+        window.addPlayer = function() {
+            if (state.setupPlayers.length < 6) {
+                const idx = state.setupPlayers.length;
+                state.setupPlayers.push({
+                    name: `Speler ${idx + 1}`, isAI: false,
+                    piece: PIECES[idx % PIECES.length].icon, color: COLORS[idx % COLORS.length]
+                });
+                triggerRender();
+            }
+        }
+
+        window.removePlayer = function(idx) {
+            state.setupPlayers.splice(idx, 1);
+            triggerRender();
+        }
+
+        window.updateSetup = function(idx, field, val) {
+            if (field === 'isAI') val = (val === 'true');
+            state.setupPlayers[idx][field] = val;
+            triggerRender();
+        }
+
+        window.startGame = function() {
+            state.players = state.setupPlayers.map((p, i) => ({
+                id: i, name: p.name, isAI: p.isAI, piece: p.piece, color: p.color,
+                position: 0, money: 1500, inJail: false, jailTurns: 0, bankrupt: false
+            }));
+            state.houses = {};
+            state.properties = {};
+            state.mortgaged = {};
+            state.pot = 0;
+            state.pendingDebt = null;
+            state.pendingPurchase = null;
+            state.incomingTrade = null;
+            state.tradeAttempts = {};
+            state.turnCounter = 0;
+            state.gameOver = null;
+            state.isClosed = false;
+            state.showInventory = false;
+            state.showTrade = false;
+            state.diceRolled = false;
+            state.doublesCount = 0;
+            state.logs = ["Welkom in Nijlen!"];
+            state.chanceDeck = shuffle(CHANCE_CARDS);
+            state.chestDeck = shuffle(CHEST_CARDS);
+            state.view = 'playing';
+            const startIdx = Math.floor(Math.random() * state.players.length);
+            state.turn = startIdx;
+            addLog(`🎲 Spel gestart! ${state.players[startIdx].piece} ${state.players[startIdx].name} mag beginnen!`);
+            triggerRender();
+            scrollToPlayer(0);
+            checkAITurn();
+        }
+
+        function scrollToPlayer(posId) {
+            setTimeout(() => {
+                const el = document.getElementById('tile-' + posId);
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+            }, 250);
+        }
+
+        function checkAITurn() {
+            if (state.view !== 'playing' || state.pendingDebt || state.pendingPurchase || state.incomingTrade || state.gameOver || state.isClosed) return;
+            const activePlayers = state.players.filter(x => !x.bankrupt);
+            if (activePlayers.length <= 1) return;
+
+            if (isOnline() && !mp.isHost) return;
+            const p = state.players[state.turn];
+            if (p && p.isAI && !p.bankrupt) {
+                clearTimeout(state.aiTimeout);
+                state.aiTimeout = setTimeout(() => {
+                    if (!state.diceRolled) handleRollDice();
+                    else handleEndTurn();
+                }, 1400);
+            }
+        }
+
+        window.confirmPurchase = function() {
+            const pp = state.pendingPurchase;
+            if (!pp) return;
+            const p = state.players.find(x => x.id === pp.playerId);
+            const tile = BOARD_DATA[pp.propId];
+            if (p.money < pp.price) {
+                alert(`Je komt nog €${pp.price - p.money} tekort! Leg eerst een eigendom in hypotheek of breek een huis af.`);
+                return;
+            }
+            p.money -= pp.price;
+            state.properties[pp.propId] = pp.playerId;
+            addLog(`🏠 ${p.name} koopt ${tile.name} voor €${pp.price}.`);
+            state.pendingPurchase = null;
+            state.showInventory = false;
+            triggerRender();
+        }
+
+        window.skipPurchase = function() {
+            const pp = state.pendingPurchase;
+            if (!pp) return;
+            const tile = BOARD_DATA[pp.propId];
+            addLog(`⏭️ ${tile.name} niet gekocht.`);
+            state.pendingPurchase = null;
+            state.showInventory = false;
+            triggerRender();
+        }
+
+        window.raiseCashForPurchase = function() {
+            state.showInventory = true;
+            triggerRender();
+        }
+
+        window.payJailBail = function() {
+            const p = state.players[state.turn];
+            if (!p || !p.inJail || state.diceRolled || state.pendingDebt) return;
+            if (p.money < 50) {
+                alert("Je hebt niet genoeg geld (€50 nodig). Verkoop eerst een huis of neem een hypotheek via Eigendommen.");
+                return;
+            }
+            p.money -= 50;
+            state.pot += 50;
+            p.inJail = false;
+            p.jailTurns = 0;
+            addLog(`🔓 ${p.name} betaalt €50 borg (naar pot) en is vrij! Nu dobbelen.`);
+            triggerRender();
+        }
+
+        window.handleRollDice = function() {
+            if (state.diceRolled || state.pendingDebt) return;
+            const p = state.players[state.turn];
+            if (p.bankrupt) return;
+
+            const d1 = Math.floor(Math.random() * 6) + 1;
+            const d2 = Math.floor(Math.random() * 6) + 1;
+            const isDouble = (d1 === d2);
+
+            addLog(`${p.name} gooit ${d1} & ${d2}.`);
+            state.doublesCount = isDouble ? state.doublesCount + 1 : 0;
+
+            if (state.doublesCount === 3) {
+                addLog(`3x dubbel! ${p.name} naar de gevangenis.`);
+                moveAbsolute(p.id, 10, true);
+                state.diceRolled = true;
+                state.doublesCount = 0;
+            } else {
+                if (p.inJail) {
+                    if (p.isAI && p.money >= 400) {
+                        p.money -= 50;
+                        state.pot += 50;
+                        p.inJail = false;
+                        p.jailTurns = 0;
+                        addLog(`🔓 ${p.name} betaalt €50 borg (naar pot) en is direct vrij!`);
+                        moveRelative(p.id, d1 + d2, d1 + d2);
+                        state.diceRolled = !isDouble;
+                        if (isDouble && !p.inJail && !p.bankrupt) addLog(`${p.name} mag nog een keer!`);
+                    } else if (isDouble) {
+                        addLog(`Dubbel! ${p.name} is vrij.`);
+                        p.inJail = false; p.jailTurns = 0;
+                        moveRelative(p.id, d1 + d2, d1 + d2);
+                        state.diceRolled = true;
+                    } else {
+                        p.jailTurns++;
+                        if (p.jailTurns >= 3) {
+                            addLog(`${p.name} betaalt €50 boete en is vrij.`);
+                            p.inJail = false; p.jailTurns = 0;
+                            if (chargePlayer(p.id, 50, null, true, "Gevangenisboete")) {
+                                moveRelative(p.id, d1 + d2, d1 + d2);
+                            }
+                            state.diceRolled = true;
+                        } else {
+                            addLog(`${p.name} blijft in de gevangenis.`);
+                            state.diceRolled = true;
+                        }
+                    }
+                } else {
+                    moveRelative(p.id, d1 + d2, d1 + d2);
+                    state.diceRolled = !isDouble;
+                    if (isDouble && !p.inJail && !p.bankrupt) addLog(`${p.name} mag nog een keer!`);
+                }
+            }
+            triggerRender();
+            checkAITurn();
+        }
+
+        function moveRelative(pid, steps, diceSum) {
+            const p = state.players.find(x => x.id === pid);
+            let n = p.position + steps;
+            let passedStart = false;
+            if (n >= 40) { n -= 40; passedStart = true; }
+            if (n < 0) { n += 40; }
+            moveAbsolute(pid, n, false, passedStart, diceSum);
+        }
+
+        function moveAbsolute(pid, targetPos, toJail = false, passedStart = false, diceSum = 7) {
+            const p = state.players.find(x => x.id === pid);
+            if (!p || p.bankrupt) return;
+
+            if (toJail) {
+                p.position = 10; p.inJail = true; p.jailTurns = 0;
+                scrollToPlayer(10);
+                return;
+            }
+
+            if (targetPos === 0) {
+                p.money += 400; addLog(`${p.name} landt op Start! +€400.`);
+            } else if (passedStart) {
+                p.money += 200; addLog(`${p.name} passeert Start. +€200.`);
+            }
+
+            p.position = targetPos;
+            scrollToPlayer(targetPos);
+
+            const tile = BOARD_DATA[targetPos];
+            addLog(`${p.name} landt op ${tile.name}.`);
+
+            if (tile.type === 'parking') {
+                if (state.pot > 0) {
+                    const won = state.pot;
+                    p.money += won;
+                    state.pot = 0;
+                    addLog(`🎉 ${p.name} wint de POT van €${won}!`);
+                }
+            } else if (['prop', 'station', 'utility'].includes(tile.type)) {
+                const ownerId = state.properties[targetPos];
+                if (ownerId !== undefined && ownerId !== pid) {
+                    if (state.mortgaged[targetPos]) {
+                        addLog(`${tile.name} staat in hypotheek: geen huur.`);
+                    } else {
+                        const owner = state.players.find(x => x.id === ownerId);
+                        let rent = tile.rent || 20;
+                        if (tile.type === 'prop') {
+                            const hCount = state.houses[targetPos] || 0;
+                            if (hCount > 0) rent = rent * RENT_MULT[hCount];
+                            else if (ownsFullSet(ownerId, tile.color)) rent = rent * 2;
+                        } else if (tile.type === 'utility') {
+                            const hasBoth = (state.properties[12] === ownerId && state.properties[28] === ownerId && !state.mortgaged[12] && !state.mortgaged[28]);
+                            rent = diceSum * (hasBoth ? 10 : 4);
+                        } else if (tile.type === 'station') {
+                            const sCount = [5, 15, 25, 35].filter(id => state.properties[id] === ownerId && !state.mortgaged[id]).length;
+                            rent = 25 * Math.pow(2, Math.max(0, sCount - 1));
+                        }
+                        addLog(`${p.name} moet €${rent} huur betalen aan ${owner.name}.`);
+                        chargePlayer(pid, rent, ownerId, false, `Huur ${tile.name}`);
+                    }
+                } else if (ownerId === undefined) {
+                    if (p.isAI) {
+                        if (p.money >= tile.price + 50) {
+                            p.money -= tile.price;
+                            state.properties[targetPos] = pid;
+                            addLog(`${p.name} koopt ${tile.name} (€${tile.price}).`);
+                        } else if (p.money >= tile.price) {
+                            // Koop ook bij weinig reserve als het een set compleet maakt of een tegenstander blokkeert
+                            const isStrategic = tile.color && BOARD_DATA.some(x => x.color === tile.color && state.properties[x.id] !== undefined);
+                            if (isStrategic) {
+                                p.money -= tile.price;
+                                state.properties[targetPos] = pid;
+                                addLog(`${p.name} koopt strategisch ${tile.name} (€${tile.price}).`);
+                            }
+                        }
+                    } else {
+                        // Mens krijgt ALTIJD de keuze om te kopen, ook als er eerst een hypotheek/verkoop nodig is!
+                        state.pendingPurchase = { playerId: pid, propId: targetPos, price: tile.price };
+                    }
+                }
+            } else if (tile.type === 'tax') {
+                addLog(`${p.name} betaalt ${tile.name}: €${tile.amount} (naar pot).`);
+                chargePlayer(pid, tile.amount, null, true, tile.name);
+            } else if (tile.type === 'gotojail') {
+                addLog(`Politie! ${p.name} naar de gevangenis.`);
+                p.position = 10; p.inJail = true; p.jailTurns = 0;
+                scrollToPlayer(10);
+            } else if (tile.type === 'chance' || tile.type === 'chest') {
+                const card = drawCard(tile.type);
+                addLog(`🃏 ${tile.name}: ${card.text}`);
+                if (!p.isAI) setTimeout(() => alert(`${tile.name}:\n${card.text}`), 200);
+
+                if (card.type === 'money') {
+                    if (card.amount > 0) {
+                        p.money += card.amount;
+                    } else {
+                        chargePlayer(pid, Math.abs(card.amount), null, true, card.text);
+                    }
+                } else if (card.type === 'moveRel') {
+                    moveRelative(pid, card.steps, diceSum);
+                } else if (card.type === 'moveTo') {
+                    const passed = card.passGo && (card.target < p.position);
+                    moveAbsolute(pid, card.target, false, passed, diceSum);
+                } else if (card.type === 'repairs') {
+                    let totalCost = 0;
+                    Object.keys(state.properties).forEach(k => {
+                        if (state.properties[k] === pid) {
+                            const h = state.houses[k] || 0;
+                            if (h === 5) totalCost += card.hotel;
+                            else totalCost += h * card.house;
+                        }
+                    });
+                    if (totalCost > 0) {
+                        addLog(`${p.name} betaalt €${totalCost} straatgeld (naar pot).`);
+                        chargePlayer(pid, totalCost, null, true, "Straatgeld");
+                    } else {
+                        addLog(`${p.name} heeft geen huizen/hotels: €0 straatgeld.`);
+                    }
+                }
+            }
+        }
+
+        window.handleEndTurn = function() {
+            if (state.pendingDebt) {
+                alert("Los eerst je openstaande schuld op!");
+                return;
+            }
+            const currentP = state.players[state.turn];
+            if (currentP && currentP.isAI && !currentP.bankrupt) aiManageAssets(currentP);
+
+            state.diceRolled = false;
+            state.doublesCount = 0;
+
+            let next = state.turn;
+            for (let i = 0; i < state.players.length; i++) {
+                next = (next + 1) % state.players.length;
+                if (!state.players[next].bankrupt) break;
+            }
+            state.turn = next;
+            state.turnCounter++;
+            addLog(`--- Beurt: ${state.players[state.turn].name} ---`);
+            scrollToPlayer(state.players[state.turn].position);
+            triggerRender();
+            checkAITurn();
+        }
+
+        window.toggleInventory = function() { state.showInventory = !state.showInventory; triggerRender(); }
+        window.openTrade = function() {
+            if (state.pendingDebt) return;
+            const p = state.players[state.turn];
+            const target = state.players.find(x => x.id !== p.id && !x.bankrupt);
+            if (!target) return;
+            state.tradeData = { targetId: target.id, offerCash: 0, askCash: 0, offerProps: [], askProps: [] };
+            state.showTrade = true;
+            triggerRender();
+        }
+        window.closeTrade = function() { state.showTrade = false; triggerRender(); }
+
+        window.executeTrade = function() {
+            const p1 = state.players[state.turn];
+            const p2 = state.players.find(x => x.id == state.tradeData.targetId);
+            const offerCash = Math.max(0, Number(state.tradeData.offerCash) || 0);
+            const askCash = Math.max(0, Number(state.tradeData.askCash) || 0);
+
+            if (offerCash > p1.money) { alert("Je hebt niet zoveel geld!"); return; }
+            if (askCash > p2.money) { alert(`${p2.name} heeft niet zoveel geld!`); return; }
+
+            if (p2.isAI) {
+                const accepted = evaluateTradeForAI(p2, p1, state.tradeData.askProps, state.tradeData.offerProps, askCash, offerCash);
+                if (!accepted) {
+                    alert(`${p2.name} weigert het voorstel! (Niet voordelig genoeg of geeft je een set cadeau).`);
+                    closeTrade();
+                    return;
+                } else {
+                    alert(`${p2.name} accepteert de deal!`);
+                }
+            } else {
+                if (!window.confirm(`${p2.name}, accepteer je deze ruil?`)) {
+                    closeTrade();
+                    return;
+                }
+            }
+
+            p1.money = p1.money - offerCash + askCash;
+            p2.money = p2.money - askCash + offerCash;
+
+            state.tradeData.offerProps.forEach(id => { state.properties[id] = p2.id; state.houses[id] = 0; });
+            state.tradeData.askProps.forEach(id => { state.properties[id] = p1.id; state.houses[id] = 0; });
+
+            addLog(`🤝 ${p1.name} en ${p2.name} hebben gehandeld.`);
+            closeTrade();
+        }
+
+        window.toggleTradeProp = function(type, id) {
+            const arr = state.tradeData[type];
+            const idx = arr.indexOf(id);
+            if (idx > -1) arr.splice(idx, 1); else arr.push(id);
+            renderModals();
+        }
+
+        window.resetToNewGame = function() {
+            clearTimeout(state.aiTimeout);
+            if (mp.roomRef) { mp.roomRef.off(); mp.roomRef = null; }
+            mp.roomCode = null;
+            mp.isHost = false;
+            mp.myPlayerId = null;
+            mp.lobbyPlayers = [];
+            state.view = 'setup';
+            state.players = [];
+            state.turn = 0;
+            state.properties = {};
+            state.houses = {};
+            state.mortgaged = {};
+            state.pot = 0;
+            state.pendingDebt = null;
+            state.pendingPurchase = null;
+            state.incomingTrade = null;
+            state.tradeAttempts = {};
+            state.turnCounter = 0;
+            state.gameOver = null;
+            state.isClosed = false;
+            state.showInventory = false;
+            state.showTrade = false;
+            state.diceRolled = false;
+            state.doublesCount = 0;
+            state.logs = ["Welkom in Nijlen!"];
+            triggerRender();
+        }
+
+        window.quitGame = function() {
+            clearTimeout(state.aiTimeout);
+            state.isClosed = true;
+            state.gameOver = null;
+            try { window.close(); } catch (e) {}
+            document.getElementById('setup-view').style.display = 'none';
+            document.getElementById('game-view').style.display = 'none';
+            document.getElementById('modal-container').innerHTML = `
+                <div style="height:100vh; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:30px; text-align:center; background:#f0f4f0;">
+                    <div style="background:white; padding:30px 25px; border-radius:20px; box-shadow:0 4px 15px rgba(0,0,0,0.1); max-width:400px; width:100%;">
+                        <div style="font-size:48px; margin-bottom:10px;">👋</div>
+                        <h2 style="color:#2e7d32; margin:0 0 10px 0;">Spel Afgesloten</h2>
+                        <p style="color:#555; font-size:15px; margin:0 0 20px 0;">Bedankt voor het spelen van Naale Vastgoed! Je mag dit tabblad nu sluiten.</p>
+                        <button class="blue" onclick="resetToNewGame()" style="margin:0;">Toch een Nieuw Spel starten</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- RENDERING ---
+
+        function renderSetup() {
+            let html = `<h1>🏘️ Naale Vastgoed</h1>
+                <div class="mode-tabs">
+                    <button class="${mp.mode === 'local' ? 'active-tab' : ''}" onclick="setSetupMode('local')">📱 Lokaal Spelen</button>
+                    <button class="${mp.mode === 'online' ? 'active-tab' : ''}" onclick="setSetupMode('online')">🌐 Online Multiplayer</button>
+                </div>`;
+
+            if (mp.mode === 'local') {
+                state.setupPlayers.forEach((p, idx) => {
+                    html += `<div class="player-row">
+                        <strong style="color: #2e7d32">Speler ${idx + 1}</strong>
+                        <input type="text" value="${p.name}" onchange="updateSetup(${idx}, 'name', this.value)">
+                        <select onchange="updateSetup(${idx}, 'isAI', this.value)">
+                            <option value="false" ${!p.isAI ? 'selected' : ''}>Mens (Bedien zelf)</option>
+                            <option value="true" ${p.isAI ? 'selected' : ''}>Computer (AI)</option>
+                        </select>
+                        <select onchange="updateSetup(${idx}, 'piece', this.value)">
+                            ${PIECES.map(pc => `<option value="${pc.icon}" ${p.piece === pc.icon ? 'selected' : ''}>${pc.icon} ${pc.name}</option>`).join('')}
+                        </select>
+                        <select onchange="updateSetup(${idx}, 'color', this.value)" style="background:${p.color}; color:white;">
+                            ${COLORS.map(c => `<option value="${c}" ${p.color === c ? 'selected' : ''}>${c}</option>`).join('')}
+                        </select>
+                        ${state.setupPlayers.length > 2 ? `<button class="red" onclick="removePlayer(${idx})">Verwijder Speler</button>` : ''}
+                    </div>`;
+                });
+                html += `<button class="blue" onclick="addPlayer()" ${state.setupPlayers.length >= 6 ? 'disabled' : ''}>+ Extra Speler</button>
+                    <button onclick="startGame()" style="padding: 20px; font-size: 20px;">START SPEL</button>`;
+            } else {
+                if (!mp.roomCode) {
+                    html += `
+                        ${!firebaseReady ? `<div style="background:#fff3e0; border:1px solid #ff9800; padding:12px; border-radius:10px; margin-bottom:15px; font-size:13px; color:#e65100;">⚠️ <b>Firebase nog niet ingesteld:</b> Vul eerst je Firebase-gegevens in bovenaan de code (<code>FIREBASE_CONFIG</code>) om online te spelen.</div>` : ''}
+                        <div class="player-row">
+                            <strong style="color:#2e7d32;">Jouw Profiel</strong>
+                            <input type="text" placeholder="Jouw naam" value="${mp.myName}" onchange="mp.myName = this.value">
+                            <select onchange="mp.myPiece = this.value; renderSetup()">
+                                ${PIECES.map(pc => `<option value="${pc.icon}" ${mp.myPiece === pc.icon ? 'selected' : ''}>${pc.icon} ${pc.name}</option>`).join('')}
+                            </select>
+                            <select onchange="mp.myColor = this.value; renderSetup()" style="background:${mp.myColor}; color:white;">
+                                ${COLORS.map(c => `<option value="${c}" ${mp.myColor === c ? 'selected' : ''}>${c}</option>`).join('')}
+                            </select>
+                        </div>
+                        <button onclick="createOnlineRoom()" style="padding:18px; font-size:18px;">🏠 Nieuwe Kamer Maken</button>
+                        <div class="player-row" style="margin-top:15px;">
+                            <strong style="color:#1976d2;">Of aansluiten met code:</strong>
+                            <input type="text" placeholder="Kamercode (bv. NAAL)" maxlength="4" value="${mp.joinCodeInput}" oninput="mp.joinCodeInput = this.value.toUpperCase()" style="text-transform:uppercase; text-align:center; font-weight:bold; letter-spacing:4px;">
+                            <button class="blue" onclick="joinOnlineRoom()" style="margin-top:10px; margin-bottom:0;">🚪 Deelnemen</button>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="lobby-box">
+                            <div style="font-size:14px; color:#555;">Deel deze kamercode met je vrienden:</div>
+                            <div class="room-code">${mp.roomCode}</div>
+                            <div style="font-size:12px; color:#2e7d32;">${mp.isHost ? 'Jij bent de Host' : 'Wachten tot de Host het spel start...'}</div>
+                        </div>
+                        <div style="margin-bottom:15px;">
+                            <strong>Spelers in kamer (${mp.lobbyPlayers.length}/6):</strong>
+                            <div style="margin-top:8px;">
+                                ${mp.lobbyPlayers.map(p => `
+                                    <div class="lobby-player">
+                                        <span>${p.piece} <b>${p.name}</b> ${p.isAI ? '(AI)' : ''}</span>
+                                        <span style="width:16px; height:16px; border-radius:50%; background:${p.color}; display:inline-block;"></span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        ${mp.isHost ? `
+                            <button class="blue" onclick="addOnlineBot()" ${mp.lobbyPlayers.length >= 6 ? 'disabled' : ''}>🤖 + Computer toevoegen</button>
+                            <button onclick="startOnlineGame()" style="padding:18px; font-size:18px;" ${mp.lobbyPlayers.length < 2 ? 'disabled' : ''}>START ONLINE SPEL</button>
+                        ` : ''}
+                        <button class="dark" onclick="leaveOnlineRoom()">Kamer verlaten</button>
+                    `;
+                }
+            }
+            document.getElementById('setup-view').innerHTML = html;
+        }
+
+        function renderTopBar() {
+            const p = state.players[state.turn];
+            if (!p) return;
+            const log = state.logs[state.logs.length - 1] || "";
+            document.getElementById('top-bar').innerHTML = `
+                <div class="top-bar">
+                    <div class="status-row">
+                        <span>${p.piece} ${p.name}${p.inJail ? ' ⛓️' : ''}${isOnline() ? `<span class="online-badge">🌐 ${mp.roomCode}</span>` : ''}</span>
+                        <span class="pot-badge">💰 Pot: €${state.pot}</span>
+                        <span>€ ${p.money}</span>
+                    </div>
+                    <div class="latest-log">💬 ${log}</div>
+                </div>
+            `;
+        }
+
+        function renderDebtBar() {
+            const el = document.getElementById('debt-bar');
+            if (!state.pendingDebt) { el.innerHTML = ''; return; }
+            const d = state.pendingDebt;
+            const p = state.players.find(x => x.id === d.playerId);
+            el.innerHTML = `
+                <div class="debt-banner">
+                    <span>⚠️ Schuld: €${d.amount} (Je hebt €${p.money})</span>
+                    <button onclick="toggleInventory()">Los op</button>
+                </div>
+            `;
+        }
+
+        function renderBoard() {
+            let html = `<div class="center-logo">NAALE VASTGOED<span>Nijlen • Kessel • Bevel</span><div class="center-pot">🅿️ Pot: €${state.pot}</div></div>`;
+            BOARD_DATA.forEach((tile, i) => {
+                const pos = getGridPos(i);
+                const ownerId = state.properties[i];
+                const owner = ownerId !== undefined ? state.players.find(x => x.id === ownerId) : null;
+                const playersHere = state.players.filter(x => !x.bankrupt && x.position === i);
+                const isMort = state.mortgaged[i];
+
+                let tileHtml = `<div id="tile-${i}" class="tile ${isMort ? 'mortgaged' : ''}" style="grid-column: ${pos.col}; grid-row: ${pos.row};">`;
+                if (tile.color) tileHtml += `<div class="color-bar ${tile.color}"></div>`;
+
+                if (tile.type === 'prop') {
+                    const hCount = state.houses[i] || 0;
+                    if (hCount > 0 && hCount < 5) tileHtml += `<div class="houses-container">${'🏠'.repeat(hCount)}</div>`;
+                    else if (hCount === 5) tileHtml += `<div class="houses-container" style="font-size: 14px;">🏨</div>`;
+                }
+
+                if (owner) tileHtml += `<div class="owner-marker" style="border-color: ${owner.color};"></div>`;
+                tileHtml += `<div class="tile-name">${isMort ? '🔒 ' : ''}${tile.name}</div>`;
+                if (tile.price) tileHtml += `<div class="tile-price">€${tile.price}</div>`;
+
+                tileHtml += `<div class="players-container">`;
+                playersHere.forEach(p => {
+                    tileHtml += `<div class="piece" style="border-color: ${p.color}">${p.piece}</div>`;
+                });
+                tileHtml += `</div></div>`;
+                html += tileHtml;
+            });
+            document.getElementById('board').innerHTML = html;
+        }
+
+        function renderBottomBar() {
+            const p = state.players[state.turn];
+            if (!p) return;
+            const myTurn = isMyTurn();
+            const locked = !!(state.pendingDebt || state.pendingPurchase);
+            const btnRollStyle = (state.diceRolled || !myTurn || locked) ? 'background:#eee; color:#888' : 'background:#4caf50; color:white';
+            const btnEndStyle = (!state.diceRolled || !myTurn || locked) ? 'background:#eee; color:#888' : 'background:#f44336; color:white';
+
+            const showBailBtn = (p.inJail && !state.diceRolled && myTurn && !locked);
+            const canAffordBail = p.money >= 50;
+            const bailBtnHtml = showBailBtn
+                ? `<button onclick="payJailBail()" ${canAffordBail ? '' : 'disabled'} style="grid-column: span 2; flex-direction: row; justify-content: center; gap: 8px; background: ${canAffordBail ? '#9c27b0' : '#eee'}; color: ${canAffordBail ? 'white' : '#888'};"><span>🔓</span> ${canAffordBail ? 'Betaal €50 borg (Direct vrij vóór dobbelen)' : 'Borg €50 (Te weinig geld)'}</button>`
+                : '';
+
+            document.getElementById('bottom-bar').innerHTML = `
+                <div class="bottom-bar">
+                    ${bailBtnHtml}
+                    <button onclick="handleRollDice()" ${state.diceRolled || !myTurn || locked ? 'disabled' : ''} style="${btnRollStyle}"><span>🎲</span> ${p.inJail && !state.diceRolled ? 'Dobbel (Dubbel = vrij)' : 'Dobbelen'}</button>
+                    <button onclick="handleEndTurn()" ${!state.diceRolled || !myTurn || locked ? 'disabled' : ''} style="${btnEndStyle}"><span>🛑</span> Einde Beurt</button>
+                    <button class="blue" onclick="toggleInventory()"><span>🎒</span> Eigendommen</button>
+                    <button class="orange" onclick="openTrade()" ${!myTurn || locked ? 'disabled' : ''}><span>🤝</span> Handelen</button>
+                </div>
+            `;
+        }
+
+        function renderModals() {
+            let html = '';
+
+            if (state.showInventory) {
+                const activeP = state.players[state.turn];
+                html += `<div class="modal-overlay"><div class="modal"><h2>Eigendommen & Beheer</h2>`;
+
+                if (state.pendingPurchase) {
+                    const pp = state.pendingPurchase;
+                    const ppPlayer = state.players.find(x => x.id === pp.playerId);
+                    const ppTile = BOARD_DATA[pp.propId];
+                    const canBuyNow = ppPlayer.money >= pp.price;
+                    html += `<div style="background:#e8f5e9; border:2px solid #2e7d32; padding:12px; border-radius:10px; margin-bottom:15px;">
+                        <strong style="color:#1b5e20;">🏠 Aankoop: ${ppTile.name} (€${pp.price})</strong>
+                        <div style="margin:6px 0; font-size:14px;">Jouw saldo: <b>€${ppPlayer.money}</b> ${canBuyNow ? '(Genoeg om te kopen!)' : `(Nog €${pp.price - ppPlayer.money} nodig — leg hypotheek of verkoop huis)`}</div>
+                        <div style="display:flex; gap:8px; margin-top:8px;">
+                            <button onclick="confirmPurchase()" ${canBuyNow ? '' : 'disabled'} style="margin:0; padding:10px;">✅ Koop (€${pp.price})</button>
+                            <button class="red" onclick="skipPurchase()" style="margin:0; padding:10px;">❌ Overslaan</button>
+                        </div>
+                    </div>`;
+                }
+
+                if (state.pendingDebt) {
+                    const d = state.pendingDebt;
+                    const dp = state.players.find(x => x.id === d.playerId);
+                    const canPay = dp.money >= d.amount;
+                    html += `<div style="background:#ffebee; border:2px solid #d32f2f; padding:12px; border-radius:10px; margin-bottom:15px;">
+                        <strong style="color:#c62828;">⚠️ Openstaande schuld: €${d.amount} (${d.reason})</strong>
+                        <div style="margin:6px 0; font-size:14px;">Jouw saldo: <b>€${dp.money}</b> ${canPay ? '(Genoeg!)' : `(Nog €${d.amount - dp.money} nodig)`}</div>
+                        <div style="display:flex; gap:8px; margin-top:8px;">
+                            <button onclick="payPendingDebt()" ${canPay ? '' : 'disabled'} style="margin:0; padding:10px;">Betaal €${d.amount}</button>
+                            <button class="red" onclick="if(confirm('Zeker weten failliet verklaren?')) declareBankruptcy(${dp.id}, ${d.creditorId}, ${d.toPot})" style="margin:0; padding:10px;">Failliet</button>
+                        </div>
+                    </div>`;
+                }
+
+                state.players.forEach(p => {
+                    const props = Object.keys(state.properties).filter(k => state.properties[k] == p.id).map(k => BOARD_DATA[k]);
+                    const isMyControl = (canControlPlayer(p) && (p.id === activeP.id || (state.pendingDebt && state.pendingDebt.playerId === p.id) || (state.pendingPurchase && state.pendingPurchase.playerId === p.id)));
+
+                    html += `<div style="margin-bottom: 15px; padding: 10px; background: ${p.bankrupt ? '#eee' : '#f9f9f9'}; border-radius: 10px; opacity: ${p.bankrupt ? 0.6 : 1};">
+                        <div style="display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 5px;">
+                            <span>${p.piece} ${p.name} ${p.bankrupt ? '(FAILLIET)' : ''}</span>
+                            <span>€ ${p.money}</span>
+                        </div>`;
+
+                    if (props.length) {
+                        props.forEach(pr => {
+                            const hCount = state.houses[pr.id] || 0;
+                            const isMort = state.mortgaged[pr.id];
+                            const isFullSet = ownsFullSet(p.id, pr.color);
+                            const houseText = hCount === 5 ? ' 🏨' : (hCount > 0 ? ' 🏠'.repeat(hCount) : '');
+                            const mortText = isMort ? ' 🔒' : '';
+
+                            let btns = '';
+                            if (isMyControl) {
+                                if (isFullSet && hCount < 5 && !isMort && !state.pendingDebt) {
+                                    btns += `<button class="mini-btn blue" onclick="buildHouse(${pr.id})">+🏠 €${HOUSE_PRICES[pr.color]}</button>`;
+                                }
+                                if (hCount > 0) {
+                                    btns += `<button class="mini-btn orange" onclick="sellHouse(${pr.id})">-🏠 +€${Math.floor(HOUSE_PRICES[pr.color]/2)}</button>`;
+                                }
+                                if (!isMort && (!pr.color || !colorHasHouses(pr.color))) {
+                                    btns += `<button class="mini-btn purple" onclick="mortgageProp(${pr.id})">Hyp +€${Math.floor(pr.price/2)}</button>`;
+                                }
+                                if (isMort) {
+                                    const repay = Math.round((pr.price / 2) * 1.1);
+                                    btns += `<button class="mini-btn" onclick="unmortgageProp(${pr.id})">Los af €${repay}</button>`;
+                                }
+                            }
+
+                            html += `<div style="display: flex; align-items: center; border-bottom: 1px solid #eee; padding: 6px 0; font-size: 13px; gap: 6px;">
+                                <span>${pr.name}${houseText}${mortText}</span>
+                                <div class="prop-actions">${btns}</div>
+                            </div>`;
+                        });
+                    } else {
+                        html += `<div style="font-size: 13px;"><i>Geen eigendommen</i></div>`;
+                    }
+                    html += `</div>`;
+                });
+
+                html += `<h3 style="margin-top: 15px; font-size:16px;">Logboek</h3>
+                    <div style="height: 130px; overflow-y: auto; font-size: 12px; background: #eee; padding: 10px; border-radius: 5px;">
+                        ${state.logs.slice().reverse().map(l => `<div style="margin-bottom: 5px; border-bottom: 1px solid #ddd; padding-bottom: 3px;">${l}</div>`).join('')}
+                    </div>
+                <button class="dark" onclick="toggleInventory()" style="margin-top: 15px;">Sluiten</button></div></div>`;
+            }
+
+            if (state.showTrade && state.tradeData) {
+                const p1 = state.players[state.turn];
+                html += `<div class="modal-overlay"><div class="modal"><h2>Handelen</h2>
+                    <select onchange="state.tradeData.targetId = this.value; state.tradeData.askProps = []; renderModals()" style="width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 8px; border: 1px solid #ccc; font-size: 16px;">`;
+                state.players.filter(p => p.id !== p1.id && !p.bankrupt).forEach(p => {
+                    html += `<option value="${p.id}" ${state.tradeData.targetId == p.id ? 'selected' : ''}>Kies doelwit: ${p.name} (€${p.money})</option>`;
+                });
+                html += `</select>
+                <div class="trade-section">
+                    <h4>Jouw Aanbod (${p1.name} - €${p1.money})</h4>
+                    <input type="number" placeholder="Geld geven" value="${state.tradeData.offerCash}" onchange="state.tradeData.offerCash = this.value">
+                    <div class="checkbox-list" style="margin-top: 10px;">`;
+                Object.keys(state.properties).filter(k => state.properties[k] == p1.id).forEach(k => {
+                    const checked = state.tradeData.offerProps.includes(parseInt(k)) ? 'checked' : '';
+                    html += `<label><input type="checkbox" ${checked} onchange="toggleTradeProp('offerProps', ${k})"> ${BOARD_DATA[k].name}</label>`;
+                });
+                html += `</div></div>
+                <div class="trade-section">
+                    <h4>Jouw Vraag</h4>
+                    <input type="number" placeholder="Geld vragen" value="${state.tradeData.askCash}" onchange="state.tradeData.askCash = this.value">
+                    <div class="checkbox-list" style="margin-top: 10px;">`;
+                Object.keys(state.properties).filter(k => state.properties[k] == state.tradeData.targetId).forEach(k => {
+                    const checked = state.tradeData.askProps.includes(parseInt(k)) ? 'checked' : '';
+                    html += `<label><input type="checkbox" ${checked} onchange="toggleTradeProp('askProps', ${k})"> ${BOARD_DATA[k].name}</label>`;
+                });
+                html += `</div></div>
+                <button onclick="executeTrade()">Voorstel Doen</button>
+                <button class="dark" onclick="closeTrade()">Annuleren</button>
+                </div></div>`;
+            }
+
+            if (state.pendingPurchase && !state.showInventory && !state.gameOver && (!isOnline() || state.pendingPurchase.playerId === mp.myPlayerId)) {
+                const pp = state.pendingPurchase;
+                const ppPlayer = state.players.find(x => x.id === pp.playerId);
+                const ppTile = BOARD_DATA[pp.propId];
+                const canBuy = ppPlayer.money >= pp.price;
+                html += `<div class="modal-overlay" style="align-items: center; padding: 20px;">
+                    <div class="modal" style="border-radius: 20px; max-width: 420px; text-align: center;">
+                        <h2 style="color: #2e7d32; margin-bottom: 8px;">🏠 ${ppTile.name} kopen?</h2>
+                        <p style="font-size: 16px; margin: 0 0 10px 0;">Prijs: <b>€${pp.price}</b> — Jouw saldo: <b>€${ppPlayer.money}</b></p>
+                        ${!canBuy ? `<p style="font-size: 13px; color: #c62828; margin: 0 0 15px 0;">Je komt €${pp.price - ppPlayer.money} tekort. Je kunt eigendommen in hypotheek leggen of huizen afbreken om dit toch te kopen!</p>` : `<p style="font-size: 13px; color: #555; margin: 0 0 15px 0;">Wil je dit eigendom toevoegen aan je imperium?</p>`}
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            ${canBuy
+                                ? `<button onclick="confirmPurchase()" style="margin: 0; background: #4caf50;">✅ Kopen voor €${pp.price}</button>`
+                                : `<button class="purple" onclick="raiseCashForPurchase()" style="margin: 0;">🎒 Geld vrijmaken (Hypotheek / Verkoop)</button>`
+                            }
+                            <button class="dark" onclick="skipPurchase()" style="margin: 0;">❌ Overslaan</button>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            if (state.incomingTrade && !state.gameOver && (!isOnline() || state.incomingTrade.toId === mp.myPlayerId)) {
+                const tr = state.incomingTrade;
+                const fromP = state.players.find(p => p.id === tr.fromId);
+                const toP = state.players.find(p => p.id === tr.toId);
+                const offerItems = [
+                    ...(tr.offerCash > 0 ? [`€${tr.offerCash} cash`] : []),
+                    ...tr.offerProps.map(id => BOARD_DATA[id].name)
+                ];
+                const askItems = [
+                    ...(tr.askCash > 0 ? [`€${tr.askCash} cash`] : []),
+                    ...tr.askProps.map(id => BOARD_DATA[id].name)
+                ];
+                html += `<div class="modal-overlay" style="align-items: center; padding: 20px;">
+                    <div class="modal" style="border-radius: 20px; max-width: 440px;">
+                        <h2 style="color: #e65100; margin-bottom: 8px;">🤝 Handelsvoorstel van ${fromP.piece} ${fromP.name}</h2>
+                        <p style="font-size: 13px; color: #555; margin: 0 0 15px 0;">Voor <b>${toP.piece} ${toP.name}</b> — ${tr.reason}</p>
+                        <div class="trade-section" style="margin-bottom: 10px;">
+                            <h4 style="color: #2e7d32;">Jij krijgt:</h4>
+                            <div style="font-size: 15px; font-weight: bold;">${offerItems.join(', ') || 'Niets'}</div>
+                        </div>
+                        <div class="trade-section" style="margin-bottom: 18px;">
+                            <h4 style="color: #c62828;">Jij geeft:</h4>
+                            <div style="font-size: 15px; font-weight: bold;">${askItems.join(', ') || 'Niets'}</div>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button onclick="respondIncomingTrade(true)" style="margin: 0; background: #4caf50;">✅ Accepteren</button>
+                            <button class="red" onclick="respondIncomingTrade(false)" style="margin: 0;">❌ Weigeren</button>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            if (state.gameOver) {
+                const go = state.gameOver;
+                const accent = go.won ? '#2e7d32' : '#d32f2f';
+                html += `<div class="modal-overlay" style="align-items: center; padding: 20px;">
+                    <div class="modal" style="border-radius: 20px; text-align: center; padding: 30px 20px; max-width: 420px;">
+                        <h2 style="color: ${accent}; font-size: 26px; border: none; margin-bottom: 10px; padding-bottom: 0;">${go.title}</h2>
+                        <p style="font-size: 16px; color: #444; margin: 0 0 25px 0; line-height: 1.4;">${go.message}</p>
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            <button onclick="resetToNewGame()" style="margin: 0; padding: 16px; font-size: 17px; background: #4caf50;">🔄 Nieuw Spel</button>
+                            <button class="red" onclick="quitGame()" style="margin: 0; padding: 16px; font-size: 17px;">🚪 Afsluiten</button>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            document.getElementById('modal-container').innerHTML = html;
+        }
+
+        triggerRender();
+    </script>
+</body>
+</html>
