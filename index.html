@@ -4,28 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Naale Vastgoed</title>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" crossorigin="anonymous"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
     <style>
         * { box-sizing: border-box; }
-        html, body { 
-            margin: 0; padding: 0; 
-            width: 100%; height: 100%; 
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
-            background: #f0f4f0; color: #333; 
-            overflow: hidden; 
-            touch-action: manipulation; 
+        html, body {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f4f0; color: #333;
+            overflow: hidden;
+            touch-action: manipulation;
         }
-        
-        .setup { 
-            padding: 20px; 
-            overflow-y: auto; 
-            height: 100%; 
+
+        .setup {
+            padding: 20px;
+            overflow-y: auto;
+            height: 100%;
             width: 100%;
-            background: white; 
-            padding-bottom: 50px; 
+            background: white;
+            padding-bottom: 60px;
         }
-        .setup h1 { color: #2e7d32; text-align: center; font-size: 24px; margin-bottom: 10px; }
+        .setup h1 { color: #2e7d32; text-align: center; font-size: 26px; margin-bottom: 14px; }
         .player-row { border: 1px solid #eee; padding: 15px; margin-bottom: 15px; border-radius: 12px; background: #fafafa; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
         .player-row select, .player-row input { width: 100%; padding: 12px; margin-top: 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; background: white; }
         button { width: 100%; padding: 15px; background: #4caf50; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; margin-bottom: 10px; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
@@ -36,19 +36,21 @@
         button.orange { background: #ff9800; }
         button.dark { background: #333; }
         button.purple { background: #9c27b0; }
-        
+
         #game-view { height: 100%; width: 100%; flex-direction: column; }
         .top-bar { background: #2e7d32; color: white; padding: 12px 15px; z-index: 10; display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
-        .status-row { display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: bold; }
-        .pot-badge { font-size: 12px; background: #ff9800; color: white; padding: 3px 8px; border-radius: 12px; font-weight: bold; }
+        .status-row { display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: bold; gap: 8px; }
+        .pot-badge { font-size: 12px; background: #ff9800; color: white; padding: 3px 8px; border-radius: 12px; font-weight: bold; white-space: nowrap; }
         .latest-log { font-size: 13px; margin-top: 8px; opacity: 0.95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(0,0,0,0.2); padding: 6px 10px; border-radius: 20px; }
-        
-        .debt-banner { background: #d32f2f; color: white; padding: 10px 15px; font-size: 14px; font-weight: bold; text-align: center; display: flex; justify-content: space-between; align-items: center; }
+
+        .debt-banner { background: #d32f2f; color: white; padding: 10px 15px; font-size: 14px; font-weight: bold; text-align: center; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
         .debt-banner button { width: auto; padding: 6px 12px; margin: 0; font-size: 13px; background: white; color: #d32f2f; }
+        .trade-wait-banner { background: #1976d2; color: white; padding: 10px 15px; font-size: 13px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .trade-wait-banner button { width: auto; padding: 6px 10px; margin: 0; font-size: 12px; background: white; color: #1976d2; }
 
         .board-container { flex: 1; overflow: auto; position: relative; background: #dcedc8; padding: 20px; touch-action: pan-x pan-y; }
         .board { min-width: 900px; width: 900px; height: 900px; display: grid; grid-template-columns: repeat(11, 1fr); grid-template-rows: repeat(11, 1fr); gap: 2px; background: #1b5e20; border: 4px solid #1b5e20; border-radius: 5px; margin: auto; }
-        
+
         .center-logo { grid-column: 2 / 11; grid-row: 2 / 11; background: #dcedc8; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 40px; font-weight: bold; color: #1b5e20; text-shadow: 2px 2px white; text-align: center; }
         .center-logo span { font-size: 20px; font-weight: normal; margin-top: 10px; }
         .center-pot { margin-top: 25px; background: white; padding: 15px 30px; border-radius: 16px; border: 3px solid #ff9800; color: #e65100; font-size: 22px; text-shadow: none; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
@@ -57,21 +59,21 @@
         .tile.mortgaged { background: #e0e0e0; opacity: 0.75; }
         .color-bar { position: absolute; top: 0; left: 0; right: 0; height: 18px; border-bottom: 1px solid #ccc; }
         .tile-name { z-index: 1; font-weight: bold; line-height: 1.1; margin-top: 15px; padding: 0 2px; word-wrap: break-word; pointer-events: none; }
-        .tile-price { position: absolute; bottom: 4px; font-size: 10px; font-weight: bold; pointer-events: none;}
+        .tile-price { position: absolute; bottom: 4px; font-size: 10px; font-weight: bold; pointer-events: none; }
         .houses-container { position: absolute; top: 1px; left: 0; width: 100%; display: flex; justify-content: center; gap: 1px; font-size: 10px; z-index: 3; }
-        
-        .players-container { position: absolute; display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; align-items: center; z-index: 5; pointer-events: none;}
-        .piece { width: 24px; height: 24px; background: white; border: 2px solid black; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+
+        .players-container { position: absolute; display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; align-items: center; z-index: 5; pointer-events: none; }
+        .piece { width: 24px; height: 24px; background: white; border: 3px solid black; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
         .owner-marker { position: absolute; top: 0; left: 0; bottom: 0; right: 0; border: 4px solid transparent; pointer-events: none; z-index: 2; }
-        
+
         .bottom-bar { background: white; padding: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; box-shadow: 0 -2px 15px rgba(0,0,0,0.1); z-index: 10; padding-bottom: max(15px, env(safe-area-inset-bottom)); }
         .bottom-bar button { padding: 12px 5px; margin: 0; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
         .bottom-bar button span { font-size: 20px; }
-        
+
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
         .modal { background: white; width: 100%; max-width: 600px; max-height: 88vh; border-radius: 20px 20px 0 0; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; box-shadow: 0 -5px 20px rgba(0,0,0,0.2); animation: slideUp 0.25s ease-out; }
         @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-        
+
         .modal h2 { margin-top: 0; font-size: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
         .trade-section { background: #f5f5f5; padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #ddd; }
         .trade-section h4 { margin: 0 0 10px 0; color: #333; }
@@ -79,7 +81,7 @@
         .checkbox-list label { display: block; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 14px; }
         .prop-actions { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
         .mini-btn { padding: 5px 8px; font-size: 11px; margin: 0; width: auto; border-radius: 6px; box-shadow: none; }
-        
+
         .mode-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
         .mode-tabs button { flex: 1; margin: 0; padding: 12px; font-size: 14px; background: #e0e0e0; color: #333; box-shadow: none; }
         .mode-tabs button.active-tab { background: #2e7d32; color: white; }
@@ -87,6 +89,7 @@
         .room-code { font-size: 30px; font-weight: bold; letter-spacing: 6px; color: #1b5e20; background: white; padding: 10px 20px; border-radius: 10px; display: inline-block; margin: 8px 0; border: 2px dashed #4caf50; }
         .lobby-player { display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #ddd; font-size: 15px; }
         .online-badge { font-size: 11px; background: #1976d2; color: white; padding: 2px 7px; border-radius: 10px; margin-left: 6px; }
+
         .brown { background: #8b4513; color: white; }
         .lightblue { background: #87ceeb; }
         .pink { background: #ff69b4; }
@@ -99,7 +102,9 @@
 </head>
 <body>
 
-    <div id="setup-view" class="setup"><p style="text-align:center;color:#666;">Spel wordt geladen... (Als dit blijft staan, is JavaScript geblokkeerd of is de code beschadigd bij het kopiëren)</p></div>
+    <div id="setup-view" class="setup">
+        <p style="text-align:center;color:#666;">Spel wordt geladen... (Als dit blijft staan, controleer of JavaScript is ingeschakeld)</p>
+    </div>
 
     <div id="game-view" style="display: none;">
         <div id="top-bar"></div>
@@ -114,12 +119,16 @@
 
     <script>
         window.onerror = function(msg, url, line) {
-            document.body.innerHTML = '<div style="padding:20px;color:#b71c1c;background:#ffebee;font-family:monospace;height:100vh;overflow:auto;"><h3>JavaScript Fout:</h3><p>' + msg + '</p><p>Regel: ' + line + '</p></div>';
+            console.error("JS Fout:", msg, url, line);
+            // Negeer lege cross-origin 'Script error.' van browser-extensies/adblockers zodat het spel niet crasht
+            if (msg === 'Script error.' && (!line || line === 0)) {
+                return true;
+            }
+            document.body.innerHTML = '<div style="padding:20px;color:#b71c1c;background:#ffebee;font-family:monospace;height:100vh;overflow:auto;"><h3>JavaScript Fout:</h3><p>' + msg + '</p><p>Regel: ' + line + '</p><button onclick="location.reload()" style="margin-top:15px;padding:12px;background:#b71c1c;color:white;border:none;border-radius:8px;width:auto;">Herladen</button></div>';
         };
 
         // ==========================================
-        // FIREBASE CONFIG (APART PROJECT VOOR NAALE VASTGOED)
-        // Plak hieronder de gegevens van je nieuwe Firebase-project:
+        // FIREBASE CONFIG (NAALE VASTGOED)
         // ==========================================
         const FIREBASE_CONFIG = {
             apiKey: "AIzaSyDhlRhNf-Umvyp9Ko-ZsQ8SROfBpKVeYgk",
@@ -128,8 +137,7 @@
             projectId: "naale-vastgoed",
             storageBucket: "naale-vastgoed.firebasestorage.app",
             messagingSenderId: "916492336613",
-            appId: "1:916492336613:web:62ef24f5d124f097b7430c",
-            measurementId: "G-ZR5J7J1H99"
+            appId: "1:916492336613:web:62ef24f5d124f097b7430c"
         };
 
         let db = null;
@@ -142,195 +150,6 @@
             }
         } catch (e) {
             console.warn("Firebase niet actief (Lokaal spelen werkt wel):", e);
-        }
-
-        let mp = {
-            mode: 'local', // 'local' of 'online'
-            roomCode: null,
-            isHost: false,
-            myPlayerId: null,
-            myName: 'Speler',
-            myPiece: '💎',
-            myColor: '#f44336',
-            joinCodeInput: '',
-            lobbyPlayers: [],
-            roomRef: null
-        };
-
-        function isOnline() { return mp.mode === 'online' && mp.roomCode && db; }
-
-        function isMyTurn() {
-            const p = state.players[state.turn];
-            if (!p) return false;
-            if (!isOnline()) return !p.isAI;
-            return p.id === mp.myPlayerId && !p.isAI;
-        }
-
-        function canControlPlayer(p) {
-            if (!p || p.isAI) return false;
-            if (!isOnline()) return true;
-            return p.id === mp.myPlayerId;
-        }
-
-        function syncToFirebase() {
-            if (!isOnline()) return;
-            const payload = {
-                view: state.view,
-                players: state.players,
-                turn: state.turn,
-                properties: state.properties,
-                houses: state.houses,
-                mortgaged: state.mortgaged,
-                pot: state.pot,
-                chanceDeck: state.chanceDeck,
-                chestDeck: state.chestDeck,
-                pendingDebt: state.pendingDebt,
-                pendingPurchase: state.pendingPurchase,
-                incomingTrade: state.incomingTrade,
-                tradeAttempts: state.tradeAttempts,
-                turnCounter: state.turnCounter,
-                gameOver: state.gameOver,
-                logs: state.logs.slice(-40),
-                diceRolled: state.diceRolled,
-                doublesCount: state.doublesCount
-            };
-            db.ref('rooms/' + mp.roomCode + '/game').set(payload);
-        }
-
-        function listenToRoom(code) {
-            if (mp.roomRef) mp.roomRef.off();
-            mp.roomRef = db.ref('rooms/' + code);
-            mp.roomRef.on('value', (snap) => {
-                const data = snap.val();
-                if (!data) return;
-
-                if (data.lobby) {
-                    mp.lobbyPlayers = Object.values(data.lobby).sort((a, b) => a.id - b.id);
-                }
-
-                if (data.game && data.game.view === 'playing') {
-                    const g = data.game;
-                    const prevPos = state.players[state.turn] ? state.players[state.turn].position : -1;
-                    state.view = g.view;
-                    state.players = g.players || [];
-                    state.turn = g.turn || 0;
-                    state.properties = g.properties || {};
-                    state.houses = g.houses || {};
-                    state.mortgaged = g.mortgaged || {};
-                    state.pot = g.pot || 0;
-                    state.chanceDeck = g.chanceDeck || [];
-                    state.chestDeck = g.chestDeck || [];
-                    state.pendingDebt = g.pendingDebt || null;
-                    state.pendingPurchase = g.pendingPurchase || null;
-                    state.incomingTrade = g.incomingTrade || null;
-                    state.tradeAttempts = g.tradeAttempts || {};
-                    state.turnCounter = g.turnCounter || 0;
-                    state.gameOver = g.gameOver || null;
-                    state.logs = g.logs || ["Welkom in Nijlen!"];
-                    state.diceRolled = !!g.diceRolled;
-                    state.doublesCount = g.doublesCount || 0;
-
-                    triggerRender(false);
-                    const curP = state.players[state.turn];
-                    if (curP && curP.position !== prevPos) scrollToPlayer(curP.position);
-                    if (mp.isHost) checkAITurn();
-                } else {
-                    triggerRender(false);
-                }
-            });
-        }
-
-        window.setSetupMode = function(mode) {
-            mp.mode = mode;
-            triggerRender(false);
-        }
-
-        window.createOnlineRoom = function() {
-            if (!firebaseReady) {
-                alert("Firebase is nog niet ingesteld! Plak eerst je eigen Firebase-configuratie bovenaan in het bestand.");
-                return;
-            }
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
-            mp.roomCode = code;
-            mp.isHost = true;
-            mp.myPlayerId = 0;
-
-            const hostPlayer = {
-                id: 0, name: mp.myName || 'Host', isAI: false,
-                piece: mp.myPiece, color: mp.myColor
-            };
-            db.ref('rooms/' + code).set({
-                createdAt: Date.now(),
-                lobby: { 0: hostPlayer },
-                game: null
-            }).then(() => {
-                listenToRoom(code);
-            });
-        }
-
-        window.joinOnlineRoom = function() {
-            if (!firebaseReady) {
-                alert("Firebase is nog niet ingesteld! Plak eerst je eigen Firebase-configuratie bovenaan in het bestand.");
-                return;
-            }
-            const code = (mp.joinCodeInput || '').trim().toUpperCase();
-            if (code.length < 4) { alert("Vul een geldige 4-letter kamercode in."); return; }
-
-            db.ref('rooms/' + code).once('value').then((snap) => {
-                const data = snap.val();
-                if (!data || !data.lobby) { alert("Kamer niet gevonden!"); return; }
-                if (data.game && data.game.view === 'playing') { alert("Dit spel is al gestart!"); return; }
-
-                const existing = Object.values(data.lobby);
-                if (existing.length >= 6) { alert("Kamer is vol (max 6 spelers)!"); return; }
-
-                const newId = existing.length;
-                mp.roomCode = code;
-                mp.isHost = false;
-                mp.myPlayerId = newId;
-
-                const newPlayer = {
-                    id: newId, name: mp.myName || `Speler ${newId + 1}`, isAI: false,
-                    piece: mp.myPiece, color: mp.myColor
-                };
-                db.ref('rooms/' + code + '/lobby/' + newId).set(newPlayer).then(() => {
-                    listenToRoom(code);
-                });
-            });
-        }
-
-        window.addOnlineBot = function() {
-            if (!mp.isHost || !mp.roomCode || mp.lobbyPlayers.length >= 6) return;
-            const newId = mp.lobbyPlayers.length;
-            const bot = {
-                id: newId,
-                name: `Computer ${newId}`,
-                isAI: true,
-                piece: PIECES[newId % PIECES.length].icon,
-                color: COLORS[newId % COLORS.length]
-            };
-            db.ref('rooms/' + mp.roomCode + '/lobby/' + newId).set(bot);
-        }
-
-        window.leaveOnlineRoom = function() {
-            if (mp.roomRef) mp.roomRef.off();
-            mp.roomRef = null;
-            mp.roomCode = null;
-            mp.isHost = false;
-            mp.myPlayerId = null;
-            mp.lobbyPlayers = [];
-            triggerRender(false);
-        }
-
-        window.startOnlineGame = function() {
-            if (!mp.isHost || mp.lobbyPlayers.length < 2) {
-                alert("Je hebt minstens 2 spelers nodig om te starten (voeg eventueel een Computer toe).");
-                return;
-            }
-            state.setupPlayers = mp.lobbyPlayers.map(p => ({ ...p }));
-            startGame();
         }
 
         const HOUSE_PRICES = { brown: 50, lightblue: 50, pink: 100, orange: 100, red: 150, yellow: 150, green: 200, blue: 200 };
@@ -410,11 +229,68 @@
         ];
 
         const PIECES = [
-            { icon: '💎', name: 'Diamant' }, { icon: '💿', name: 'Schijfke' },
-            { icon: '👙', name: 'Tetje' }, { icon: '🍺', name: 'Viswijf' },
-            { icon: '🦇', name: 'Vleermuis' }, { icon: '🚜', name: 'Boerenkar' }
+            { icon: '💎', name: 'Diamant' },
+            { icon: '💿', name: 'Schijfke' },
+            { icon: '👙', name: 'Tetje' },
+            { icon: '🍺', name: 'Viswijf' },
+            { icon: '🦇', name: 'Vleermuis' },
+            { icon: '🚜', name: 'Boerenkar' }
         ];
-        const COLORS = ['#f44336', '#2196f3', '#4caf50', '#ff9800', '#9c27b0', '#000000'];
+
+        const COLOR_OPTIONS = [
+            { hex: '#f44336', name: 'Rood' },
+            { hex: '#2196f3', name: 'Blauw' },
+            { hex: '#4caf50', name: 'Groen' },
+            { hex: '#ff9800', name: 'Oranje' },
+            { hex: '#9c27b0', name: 'Paars' },
+            { hex: '#000000', name: 'Zwart' }
+        ];
+        const COLORS = COLOR_OPTIONS.map(c => c.hex);
+
+        function getColorName(hex) {
+            const found = COLOR_OPTIONS.find(c => c.hex === hex);
+            return found ? found.name : hex;
+        }
+
+        // Hulpfunctie: geef eerste vrije kleur terug die nog niet in gebruik is
+        function getFirstAvailableColor(usedColors) {
+            const usedSet = new Set(usedColors);
+            for (let c of COLORS) {
+                if (!usedSet.has(c)) return c;
+            }
+            return COLORS[0];
+        }
+
+        // Controlemechanisme: voorkom dubbele kleuren bij start of in lobby
+        function ensureUniqueColors(playerList) {
+            const used = new Set();
+            const changes = [];
+            const result = playerList.map(p => {
+                const copy = { ...p };
+                if (used.has(copy.color)) {
+                    const oldColor = copy.color;
+                    const newColor = getFirstAvailableColor([...used]);
+                    copy.color = newColor;
+                    changes.push(`${copy.name}: ${getColorName(oldColor)} → ${getColorName(newColor)}`);
+                }
+                used.add(copy.color);
+                return copy;
+            });
+            return { players: result, changes };
+        }
+
+        let mp = {
+            mode: 'local', // 'local' of 'online'
+            roomCode: null,
+            isHost: false,
+            myPlayerId: null,
+            myName: 'Speler',
+            myPiece: '💎',
+            myColor: COLORS[0],
+            joinCodeInput: '',
+            lobbyPlayers: [],
+            roomRef: null
+        };
 
         let state = {
             view: 'setup',
@@ -432,12 +308,11 @@
             chanceDeck: [],
             chestDeck: [],
             pendingDebt: null,
-            pendingPurchase: null, // { playerId, propId, price }
+            pendingPurchase: null,
             incomingTrade: null,
-            tradeAttempts: {}, // { key: { count, lastTurn } }
+            tradeAttempts: {},
             turnCounter: 0,
-            gameOver: null, // { won: bool, title: string, message: string }
-            isClosed: false,
+            gameOver: null,
             logs: ["Welkom in Nijlen!"],
             diceRolled: false,
             doublesCount: 0,
@@ -446,6 +321,213 @@
             tradeData: null,
             aiTimeout: null
         };
+
+        function isOnline() { return mp.mode === 'online' && mp.roomCode && db; }
+
+        function isMyTurn() {
+            const p = state.players[state.turn];
+            if (!p) return false;
+            if (!isOnline()) return !p.isAI;
+            return p.id === mp.myPlayerId && !p.isAI;
+        }
+
+        function canControlPlayer(p) {
+            if (!p || p.isAI) return false;
+            if (!isOnline()) return true;
+            return p.id === mp.myPlayerId;
+        }
+
+        function syncToFirebase() {
+            if (!isOnline()) return;
+            const payload = {
+                view: state.view,
+                players: state.players,
+                turn: state.turn,
+                properties: state.properties,
+                houses: state.houses,
+                mortgaged: state.mortgaged,
+                pot: state.pot,
+                chanceDeck: state.chanceDeck,
+                chestDeck: state.chestDeck,
+                pendingDebt: state.pendingDebt,
+                pendingPurchase: state.pendingPurchase,
+                incomingTrade: state.incomingTrade,
+                tradeAttempts: state.tradeAttempts,
+                turnCounter: state.turnCounter,
+                gameOver: state.gameOver,
+                logs: state.logs.slice(-40),
+                diceRolled: state.diceRolled,
+                doublesCount: state.doublesCount
+            };
+            db.ref('rooms/' + mp.roomCode + '/game').set(payload);
+        }
+
+        function listenToRoom(code) {
+            if (mp.roomRef) mp.roomRef.off();
+            mp.roomRef = db.ref('rooms/' + code);
+            mp.roomRef.on('value', (snap) => {
+                const data = snap.val();
+                if (!data) return;
+
+                if (data.lobby) {
+                    mp.lobbyPlayers = Object.values(data.lobby).sort((a, b) => a.id - b.id);
+                    // Host controleert live of 2 spelers in de lobby toevallig tegelijk dezelfde kleur kozen
+                    if (mp.isHost && (!data.game || data.game.view !== 'playing')) {
+                        const { players: deduped, changes } = ensureUniqueColors(mp.lobbyPlayers);
+                        if (changes.length > 0) {
+                            const updatedLobby = {};
+                            deduped.forEach(p => { updatedLobby[p.id] = p; });
+                            db.ref('rooms/' + code + '/lobby').set(updatedLobby);
+                            return;
+                        }
+                    }
+                    // Synchroniseer eigen kleur terug als die door de lobby is aangepast
+                    const meInLobby = mp.lobbyPlayers.find(p => p.id === mp.myPlayerId);
+                    if (meInLobby) mp.myColor = meInLobby.color;
+                }
+
+                if (data.game && data.game.view === 'playing') {
+                    const g = data.game;
+                    const prevPos = state.players[state.turn] ? state.players[state.turn].position : -1;
+                    state.view = g.view;
+                    state.players = g.players || [];
+                    state.turn = g.turn || 0;
+                    state.properties = g.properties || {};
+                    state.houses = g.houses || {};
+                    state.mortgaged = g.mortgaged || {};
+                    state.pot = g.pot || 0;
+                    state.chanceDeck = g.chanceDeck || [];
+                    state.chestDeck = g.chestDeck || [];
+                    state.pendingDebt = g.pendingDebt || null;
+                    state.pendingPurchase = g.pendingPurchase || null;
+                    state.incomingTrade = g.incomingTrade || null;
+                    state.tradeAttempts = g.tradeAttempts || {};
+                    state.turnCounter = g.turnCounter || 0;
+                    state.gameOver = g.gameOver || null;
+                    state.logs = g.logs || ["Welkom in Nijlen!"];
+                    state.diceRolled = !!g.diceRolled;
+                    state.doublesCount = g.doublesCount || 0;
+
+                    triggerRender(false);
+                    const curP = state.players[state.turn];
+                    if (curP && curP.position !== prevPos) scrollToPlayer(curP.position);
+                    if (mp.isHost) checkAITurn();
+                } else {
+                    triggerRender(false);
+                }
+            });
+        }
+
+        window.setSetupMode = function(mode) {
+            mp.mode = mode;
+            triggerRender(false);
+        }
+
+        window.createOnlineRoom = function() {
+            if (!firebaseReady) {
+                alert("Firebase is nog niet ingesteld! Controleer je internetverbinding of Firebase-configuratie.");
+                return;
+            }
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            mp.roomCode = code;
+            mp.isHost = true;
+            mp.myPlayerId = 0;
+
+            const hostPlayer = {
+                id: 0, name: mp.myName || 'Host', isAI: false,
+                piece: mp.myPiece, color: mp.myColor
+            };
+            db.ref('rooms/' + code).set({
+                createdAt: Date.now(),
+                lobby: { 0: hostPlayer },
+                game: null
+            }).then(() => {
+                listenToRoom(code);
+            });
+        }
+
+        window.joinOnlineRoom = function() {
+            if (!firebaseReady) {
+                alert("Firebase is nog niet ingesteld! Controleer je internetverbinding of Firebase-configuratie.");
+                return;
+            }
+            const code = (mp.joinCodeInput || '').trim().toUpperCase();
+            if (code.length < 4) { alert("Vul een geldige 4-letter kamercode in."); return; }
+
+            db.ref('rooms/' + code).once('value').then((snap) => {
+                const data = snap.val();
+                if (!data || !data.lobby) { alert("Kamer niet gevonden!"); return; }
+                if (data.game && data.game.view === 'playing') { alert("Dit spel is al gestart!"); return; }
+
+                const existing = Object.values(data.lobby);
+                if (existing.length >= 6) { alert("Kamer is vol (max 6 spelers)!"); return; }
+
+                const usedColors = existing.map(p => p.color);
+                let chosenColor = mp.myColor;
+                let colorWasChanged = false;
+                if (usedColors.includes(chosenColor)) {
+                    chosenColor = getFirstAvailableColor(usedColors);
+                    mp.myColor = chosenColor;
+                    colorWasChanged = true;
+                }
+
+                const newId = existing.length;
+                mp.roomCode = code;
+                mp.isHost = false;
+                mp.myPlayerId = newId;
+
+                const newPlayer = {
+                    id: newId, name: mp.myName || `Speler ${newId + 1}`, isAI: false,
+                    piece: mp.myPiece, color: chosenColor
+                };
+                db.ref('rooms/' + code + '/lobby/' + newId).set(newPlayer).then(() => {
+                    if (colorWasChanged) {
+                        alert(`Je gekozen kleur was al bezet in deze kamer. Je kleur is automatisch aangepast naar ${getColorName(chosenColor)}!`);
+                    }
+                    listenToRoom(code);
+                });
+            });
+        }
+
+        window.addOnlineBot = function() {
+            if (!mp.isHost || !mp.roomCode || mp.lobbyPlayers.length >= 6) return;
+            const newId = mp.lobbyPlayers.length;
+            const usedColors = mp.lobbyPlayers.map(p => p.color);
+            const botColor = getFirstAvailableColor(usedColors);
+            const usedPieces = new Set(mp.lobbyPlayers.map(p => p.piece));
+            const availPiece = PIECES.find(pc => !usedPieces.has(pc.icon)) || PIECES[newId % PIECES.length];
+
+            const bot = {
+                id: newId,
+                name: `Computer ${newId}`,
+                isAI: true,
+                piece: availPiece.icon,
+                color: botColor
+            };
+            db.ref('rooms/' + mp.roomCode + '/lobby/' + newId).set(bot);
+        }
+
+        window.leaveOnlineRoom = function() {
+            if (mp.roomRef) mp.roomRef.off();
+            mp.roomRef = null;
+            mp.roomCode = null;
+            mp.isHost = false;
+            mp.myPlayerId = null;
+            mp.lobbyPlayers = [];
+            triggerRender(false);
+        }
+
+        window.startOnlineGame = function() {
+            if (!mp.isHost || mp.lobbyPlayers.length < 2) {
+                alert("Je hebt minstens 2 spelers nodig om te starten (voeg eventueel een Computer toe).");
+                return;
+            }
+            const { players: deduped } = ensureUniqueColors(mp.lobbyPlayers);
+            state.setupPlayers = deduped.map(p => ({ ...p }));
+            startGame();
+        }
 
         function shuffle(arr) {
             const copy = [...arr];
@@ -476,8 +558,9 @@
 
         function addLog(msg) {
             state.logs.push(msg);
-            renderTopBar();
-            renderModals();
+            if (state.view === 'playing') {
+                renderTopBar();
+            }
         }
 
         function triggerRender(shouldSync = true) {
@@ -505,6 +588,7 @@
         }
 
         function colorHasHouses(color) {
+            if (!color) return false;
             return BOARD_DATA.filter(p => p.color === color).some(p => (state.houses[p.id] || 0) > 0);
         }
 
@@ -540,7 +624,7 @@
                 }
             } else {
                 state.pendingDebt = { playerId: pid, amount, creditorId, toPot, reason };
-                state.showInventory = true;
+                if (!isOnline() || pid === mp.myPlayerId) state.showInventory = true;
                 addLog(`⚠️ ${p.name} komt €${amount - p.money} tekort voor ${reason}!`);
                 triggerRender();
                 return false;
@@ -577,6 +661,7 @@
             if (!state.pendingDebt) return;
             const d = state.pendingDebt;
             const p = state.players.find(x => x.id === d.playerId);
+            if (!canControlPlayer(p)) return;
             if (p.money >= d.amount) {
                 p.money -= d.amount;
                 if (d.creditorId !== null) {
@@ -616,50 +701,65 @@
                 }
             });
 
-            if (state.pendingDebt && state.pendingDebt.playerId === pid) {
-                state.pendingDebt = null;
-            }
+            if (state.pendingDebt && state.pendingDebt.playerId === pid) state.pendingDebt = null;
+            if (state.pendingPurchase && state.pendingPurchase.playerId === pid) state.pendingPurchase = null;
+            if (state.incomingTrade && (state.incomingTrade.fromId === pid || state.incomingTrade.toId === pid)) state.incomingTrade = null;
+
             addLog(`💀 ${p.name} is FAILLIET en ligt uit het spel!`);
 
             const activePlayers = state.players.filter(x => !x.bankrupt);
-            const activeHumans = activePlayers.filter(x => !x.isAI);
-            const hadHumans = state.players.some(x => !x.isAI);
-
             if (activePlayers.length === 1) {
-                clearTimeout(state.aiTimeout);
                 const winner = activePlayers[0];
-                const humanWon = !winner.isAI;
-                addLog(`🏆 ${winner.name} wint het spel!`);
-                state.gameOver = {
-                    won: humanWon,
-                    title: humanWon ? "🏆 GEWONNEN!" : "💀 VERLOREN!",
-                    message: humanWon
-                        ? `Proficiat ${winner.piece} ${winner.name}! Je hebt heel Nijlen opgekocht met €${winner.money} op zak.`
-                        : `${winner.piece} ${winner.name} heeft gewonnen. Volgende keer beter!`
-                };
+                state.gameOver = { winnerId: winner.id, winnerName: winner.name, winnerPiece: winner.piece };
+                addLog(`🏆 ${winner.name} WINT NAALE VASTGOED!`);
                 state.showInventory = false;
-                state.showTrade = false;
-                triggerRender();
-                return;
-            } else if (hadHumans && activeHumans.length === 0) {
-                clearTimeout(state.aiTimeout);
-                addLog(`💀 Alle menselijke spelers zijn failliet. Spel afgelopen!`);
-                state.gameOver = {
-                    won: false,
-                    title: "💀 VERLOREN!",
-                    message: `Je bent failliet gegaan in Nijlen. De computers nemen het vastgoedimperium over.`
-                };
-                state.showInventory = false;
-                state.showTrade = false;
                 triggerRender();
                 return;
             } else if (state.players[state.turn].id === pid) {
                 state.diceRolled = true;
+                state.showInventory = false;
                 handleEndTurn();
                 return;
             }
             state.showInventory = false;
             triggerRender();
+        }
+
+        // --- KOPEN MET HYPOTHEEK / VERKOOP ---
+
+        window.confirmPendingPurchase = function() {
+            if (!state.pendingPurchase) return;
+            const pp = state.pendingPurchase;
+            const p = state.players.find(x => x.id === pp.playerId);
+            const tile = BOARD_DATA[pp.tileId];
+            if (!p || !canControlPlayer(p)) return;
+            if (p.money < tile.price) {
+                alert(`Je hebt €${tile.price} nodig (je hebt €${p.money}). Maak eerst geld vrij via Eigendommen.`);
+                return;
+            }
+            p.money -= tile.price;
+            state.properties[pp.tileId] = p.id;
+            addLog(`🏠 ${p.name} koopt ${tile.name} voor €${tile.price}.`);
+            state.pendingPurchase = null;
+            state.showInventory = false;
+            triggerRender();
+        }
+
+        window.declinePendingPurchase = function() {
+            if (!state.pendingPurchase) return;
+            const pp = state.pendingPurchase;
+            const p = state.players.find(x => x.id === pp.playerId);
+            const tile = BOARD_DATA[pp.tileId];
+            if (p && !canControlPlayer(p)) return;
+            addLog(`${p ? p.name : 'Speler'} koopt ${tile.name} niet.`);
+            state.pendingPurchase = null;
+            state.showInventory = false;
+            triggerRender();
+        }
+
+        window.openInventoryForPurchase = function() {
+            state.showInventory = true;
+            triggerRender(false);
         }
 
         // --- HUIZEN & HYPOTHEKEN ACTIES ---
@@ -668,6 +768,7 @@
             const prop = BOARD_DATA[propId];
             const ownerId = state.properties[propId];
             const player = state.players.find(p => p.id === ownerId);
+            if (!canControlPlayer(player)) return;
             const cost = HOUSE_PRICES[prop.color];
 
             const colorProps = BOARD_DATA.filter(p => p.color === prop.color);
@@ -696,6 +797,7 @@
             const prop = BOARD_DATA[propId];
             const ownerId = state.properties[propId];
             const player = state.players.find(p => p.id === ownerId);
+            if (!canControlPlayer(player)) return;
             const currentHouses = state.houses[propId] || 0;
             if (currentHouses <= 0) return;
 
@@ -717,6 +819,7 @@
             const prop = BOARD_DATA[propId];
             const ownerId = state.properties[propId];
             const player = state.players.find(p => p.id === ownerId);
+            if (!canControlPlayer(player)) return;
             if (state.mortgaged[propId]) return;
             if (prop.color && colorHasHouses(prop.color)) {
                 alert("Verkoop eerst alle huizen in deze kleurserie voordat je een hypotheek neemt.");
@@ -733,6 +836,7 @@
             const prop = BOARD_DATA[propId];
             const ownerId = state.properties[propId];
             const player = state.players.find(p => p.id === ownerId);
+            if (!canControlPlayer(player)) return;
             if (!state.mortgaged[propId]) return;
 
             const repay = Math.round((prop.price / 2) * 1.1);
@@ -746,7 +850,7 @@
             triggerRender();
         }
 
-        // --- SLIMME AI & ONDERLINGE HANDEL ---
+        // --- SLIMME AI & ONDERLINGE + MENSELIJKE HANDEL ---
 
         function evaluateTradeForAI(aiPlayer, otherPlayer, aiGivesProps, aiGetsProps, aiGivesCash, aiGetsCash) {
             const afterProps = { ...state.properties };
@@ -763,93 +867,60 @@
                 return c && !ownsFullSet(otherPlayer.id, c, state.properties) && ownsFullSet(otherPlayer.id, c, afterProps);
             });
 
-            // Win-win ruil waarbij beiden een kleurset compleet maken
             if (aiCompletedSet && otherCompletedSet) {
                 return (aiGivesCash - aiGetsCash) <= 150;
             }
 
-            const stationIds = [5, 15, 25, 35];
-            const utilIds = [12, 28];
-            const aiStationsBefore = stationIds.filter(id => state.properties[id] === aiPlayer.id).length;
-            const otherStationsBefore = stationIds.filter(id => state.properties[id] === otherPlayer.id).length;
-            const aiUtilsBefore = utilIds.filter(id => state.properties[id] === aiPlayer.id).length;
-            const otherUtilsBefore = utilIds.filter(id => state.properties[id] === otherPlayer.id).length;
-
-            // Waarde van wat de AI krijgt
             let aiGetsVal = aiGetsCash;
-            let aiStationsGained = 0;
             aiGetsProps.forEach(id => {
                 const pr = BOARD_DATA[id];
                 let mult = 1.0;
                 if (pr.color) {
                     const sameColorOwned = BOARD_DATA.filter(x => x.color === pr.color && state.properties[x.id] === aiPlayer.id).length;
                     const totalInColor = BOARD_DATA.filter(x => x.color === pr.color).length;
-                    if (sameColorOwned + 1 >= totalInColor) mult = 2.6;
-                    else if (sameColorOwned > 0) mult = 1.45;
+                    if (sameColorOwned + 1 >= totalInColor) mult = 2.5;
+                    else if (sameColorOwned > 0) mult = 1.4;
                 } else if (pr.type === 'station') {
-                    aiStationsGained++;
-                    const totalAfter = aiStationsBefore + aiStationsGained;
-                    if (totalAfter >= 4) mult = 2.8;
-                    else if (totalAfter === 3) mult = 2.1;
-                    else if (totalAfter === 2) mult = 1.5;
+                    const stOwned = [5, 15, 25, 35].filter(sid => state.properties[sid] === aiPlayer.id).length;
+                    mult = stOwned >= 2 ? 1.8 : (stOwned === 1 ? 1.3 : 1.0);
                 } else if (pr.type === 'utility') {
-                    if (aiUtilsBefore >= 1) mult = 1.8;
+                    const utOwned = [12, 28].filter(uid => state.properties[uid] === aiPlayer.id).length;
+                    mult = utOwned === 1 ? 1.7 : 1.0;
                 }
                 aiGetsVal += pr.price * mult;
             });
 
-            // Waarde van wat de AI weggeeft (bescherm tegen goedkoop stations/sets weggeven!)
             let aiGivesVal = aiGivesCash;
-            let otherStationsGained = 0;
             aiGivesProps.forEach(id => {
                 const pr = BOARD_DATA[id];
-                let mult = 1.05; // Kleine standaardmarge zodat AI niet zomaar tegen face-value verkoopt
+                let mult = 1.0;
                 if (pr.color) {
-                    if (ownsFullSet(aiPlayer.id, pr.color, state.properties)) mult = 4.5;
+                    if (ownsFullSet(aiPlayer.id, pr.color, state.properties)) mult = 4.0;
                     else {
                         const otherHas = BOARD_DATA.filter(x => x.color === pr.color && state.properties[x.id] === otherPlayer.id).length;
                         const totalInColor = BOARD_DATA.filter(x => x.color === pr.color).length;
-                        if (otherHas + 1 >= totalInColor) mult = 2.8; // Maakt set van tegenstander compleet
-                        else if (otherHas > 0) mult = 1.5;
+                        if (otherHas + 1 >= totalInColor) mult = 2.4;
                     }
                 } else if (pr.type === 'station') {
-                    otherStationsGained++;
-                    const otherAfter = otherStationsBefore + otherStationsGained;
-                    if (otherAfter >= 4) mult = 3.8; // 4de station = €200 huur, bijna niet te koop!
-                    else if (otherAfter === 3) mult = 2.7; // 3de station = €100 huur
-                    else if (otherAfter === 2) mult = 1.8; // 2de station = €50 huur
-                    else if (aiStationsBefore >= 2) mult = 1.9; // AI wil eigen stations-reeks niet opbreken
+                    const otherSt = [5, 15, 25, 35].filter(sid => state.properties[sid] === otherPlayer.id).length;
+                    if (otherSt >= 3) mult = 3.5;
+                    else if (otherSt === 2) mult = 2.4;
+                    else if (otherSt === 1) mult = 1.6;
+                    else mult = 1.2;
                 } else if (pr.type === 'utility') {
-                    if (otherUtilsBefore >= 1) mult = 2.4; // Beide nutsvoorzieningen = 10x dobbelsteen
-                    else if (aiUtilsBefore >= 2) mult = 2.2;
+                    const otherUt = [12, 28].filter(uid => state.properties[uid] === otherPlayer.id).length;
+                    mult = otherUt >= 1 ? 2.2 : 1.2;
                 }
                 aiGivesVal += pr.price * mult;
             });
-
-            // Extra bescherming: geef nooit een 4de station of kleurset weg voor alleen maar cash onder 2.5x waarde
-            const givingCriticalAsset = aiGivesProps.some(id => {
-                const pr = BOARD_DATA[id];
-                if (pr.type === 'station' && (otherStationsBefore + otherStationsGained) >= 3) return true;
-                if (pr.color) {
-                    const otherHas = BOARD_DATA.filter(x => x.color === pr.color && state.properties[x.id] === otherPlayer.id).length;
-                    const totalInColor = BOARD_DATA.filter(x => x.color === pr.color).length;
-                    if (otherHas + 1 >= totalInColor) return true;
-                }
-                return false;
-            });
-
-            if (givingCriticalAsset && !aiCompletedSet && aiGetsProps.length === 0) {
-                // Alleen cash voor een kritieke kaart? Dan moet het bod echt stevig zijn
-                return aiGetsVal >= aiGivesVal * 1.15;
-            }
 
             return aiGetsVal >= aiGivesVal;
         }
 
         function aiTryTrade(ai) {
-            if (state.incomingTrade) return;
+            if (state.incomingTrade) return false;
             const others = state.players.filter(p => p.id !== ai.id && !p.bankrupt);
-            if (others.length === 0) return;
+            if (others.length === 0) return false;
 
             const colors = Object.keys(HOUSE_PRICES);
             for (let color of colors) {
@@ -858,9 +929,16 @@
                 if (missing.length === 1) {
                     const wantedProp = missing[0];
                     const ownerId = state.properties[wantedProp.id];
-                    if (ownerId === undefined) continue;
+                    if (ownerId === undefined || ownerId === ai.id) continue;
                     const owner = state.players.find(p => p.id === ownerId);
-                    if (!owner || owner.bankrupt) continue;
+                    if (!owner || owner.bankrupt || colorHasHouses(color)) continue;
+
+                    const attemptKey = `${ai.id}_${owner.id}_${wantedProp.id}`;
+                    const rec = state.tradeAttempts[attemptKey] || { count: 0, lastTurn: -999 };
+                    if (!owner.isAI) {
+                        const cooldown = rec.count >= 3 ? 12 : 4;
+                        if ((state.turnCounter - rec.lastTurn) < cooldown) continue;
+                    }
 
                     let swapProp = null;
                     for (let otherColor of colors) {
@@ -874,56 +952,45 @@
                     }
 
                     if (owner.isAI) {
-                        // AI <-> AI handel
-                        if (swapProp && !colorHasHouses(color)) {
+                        if (swapProp) {
                             state.properties[wantedProp.id] = ai.id;
                             state.properties[swapProp.id] = owner.id;
                             addLog(`🤝 ${ai.name} en ${owner.name} ruilen ${swapProp.name} voor ${wantedProp.name} (beiden een set!).`);
-                            return;
-                        } else if (!colorHasHouses(color) && ai.money > wantedProp.price * 2 + 150) {
-                            const offerCash = Math.round(wantedProp.price * 2.0);
+                            return false;
+                        } else if (ai.money > wantedProp.price * 2 + 150) {
+                            const offerCash = Math.round(wantedProp.price * 1.8);
                             if (evaluateTradeForAI(owner, ai, [wantedProp.id], [], 0, offerCash)) {
                                 ai.money -= offerCash;
                                 owner.money += offerCash;
                                 state.properties[wantedProp.id] = ai.id;
                                 addLog(`🤝 ${ai.name} koopt ${wantedProp.name} van ${owner.name} voor €${offerCash}.`);
-                                return;
+                                return false;
                             }
                         }
                     } else {
-                        // AI -> Mens handelsvoorstel met slimme escalatie (niet steeds hetzelfde bod herhalen)
-                        const tradeKey = `${ai.id}-${wantedProp.id}`;
-                        const attempt = state.tradeAttempts[tradeKey] || { count: 0, lastTurn: -99 };
-                        // Max 3 pogingen, daarna 12 beurten rust; tussen pogingen 3 beurten wachten
-                        if (attempt.count >= 3 && (state.turnCounter - attempt.lastTurn) < 12) continue;
-                        if (attempt.count > 0 && (state.turnCounter - attempt.lastTurn) < 3) continue;
-
-                        const nextAttempt = attempt.count >= 3 ? 1 : attempt.count + 1;
-
-                        if (swapProp && !colorHasHouses(color)) {
-                            // Poging 1: pure ruil. Poging 2: ruil + €100. Poging 3: ruil + €200
-                            const sweetener = nextAttempt === 1 ? 0 : (nextAttempt === 2 ? 100 : 200);
-                            if (ai.money < sweetener + 100) continue;
-                            state.incomingTrade = {
-                                fromId: ai.id,
-                                toId: owner.id,
-                                offerProps: [swapProp.id],
-                                askProps: [wantedProp.id],
-                                offerCash: sweetener,
-                                askCash: 0,
-                                tradeKey: tradeKey,
-                                reason: sweetener > 0
-                                    ? `Verbeterd bod! Ruil + €${sweetener} extra zodat jullie allebei een set hebben.`
-                                    : "Beiden maken hiermee een volledige kleurset!"
-                            };
-                            addLog(`📩 ${ai.name} doet een ${sweetener > 0 ? 'verbeterd ' : ''}ruilvoorstel aan ${owner.name}!`);
-                            return;
-                        } else if (!colorHasHouses(color)) {
-                            // Escalatie van cash-bod: 1.6x -> 2.1x -> 2.6x
+                        // Voorstel van AI aan menselijke speler (met oplopende biedingen na weigering)
+                        const step = rec.count % 3;
+                        if (swapProp) {
+                            const bonusCash = step === 0 ? 0 : (step === 1 ? 100 : 200);
+                            if (ai.money >= bonusCash + 100) {
+                                state.tradeAttempts[attemptKey] = { count: rec.count + 1, lastTurn: state.turnCounter };
+                                state.incomingTrade = {
+                                    fromId: ai.id,
+                                    toId: owner.id,
+                                    offerProps: [swapProp.id],
+                                    askProps: [wantedProp.id],
+                                    offerCash: bonusCash,
+                                    askCash: 0,
+                                    isHumanTrade: false
+                                };
+                                addLog(`📨 ${ai.name} doet een handelsvoorstel aan ${owner.name}!`);
+                                return true;
+                            }
+                        } else {
                             const mults = [1.6, 2.1, 2.6];
-                            const mult = mults[nextAttempt - 1] || 2.6;
-                            const offerCash = Math.round((wantedProp.price * mult) / 10) * 10;
-                            if (ai.money > offerCash + 150) {
+                            const offerCash = Math.round(wantedProp.price * mults[step]);
+                            if (ai.money >= offerCash + 150) {
+                                state.tradeAttempts[attemptKey] = { count: rec.count + 1, lastTurn: state.turnCounter };
                                 state.incomingTrade = {
                                     fromId: ai.id,
                                     toId: owner.id,
@@ -931,42 +998,16 @@
                                     askProps: [wantedProp.id],
                                     offerCash: offerCash,
                                     askCash: 0,
-                                    tradeKey: tradeKey,
-                                    reason: nextAttempt > 1
-                                        ? `${ai.name} verhoogt het bod naar €${offerCash} (poging ${nextAttempt})!`
-                                        : `${ai.name} biedt €${offerCash} voor jouw kaart.`
+                                    isHumanTrade: false
                                 };
-                                addLog(`📩 ${ai.name} biedt €${offerCash} op ${wantedProp.name}!`);
-                                return;
+                                addLog(`📨 ${ai.name} biedt €${offerCash} aan ${owner.name} voor ${wantedProp.name}!`);
+                                return true;
                             }
                         }
                     }
                 }
             }
-        }
-
-        window.respondIncomingTrade = function(accepted) {
-            const tr = state.incomingTrade;
-            if (!tr) return;
-            const fromP = state.players.find(p => p.id === tr.fromId);
-            const toP = state.players.find(p => p.id === tr.toId);
-
-            if (accepted && fromP && toP && !fromP.bankrupt && !toP.bankrupt) {
-                fromP.money = fromP.money - tr.offerCash + tr.askCash;
-                toP.money = toP.money - tr.askCash + tr.offerCash;
-                tr.offerProps.forEach(id => { state.properties[id] = toP.id; state.houses[id] = 0; });
-                tr.askProps.forEach(id => { state.properties[id] = fromP.id; state.houses[id] = 0; });
-                delete state.tradeAttempts[tr.tradeKey];
-                addLog(`✅ ${toP.name} accepteert het handelsvoorstel van ${fromP.name}!`);
-            } else {
-                const prev = state.tradeAttempts[tr.tradeKey] || { count: 0, lastTurn: 0 };
-                state.tradeAttempts[tr.tradeKey] = { count: prev.count + 1, lastTurn: state.turnCounter };
-                addLog(`❌ ${toP.name} weigert het handelsvoorstel van ${fromP.name}.`);
-            }
-
-            state.incomingTrade = null;
-            triggerRender();
-            checkAITurn();
+            return false;
         }
 
         function aiManageAssets(p) {
@@ -979,14 +1020,16 @@
                     addLog(`${p.name} lost hypotheek op ${pr.name} af.`);
                 }
             }
-            aiTryTrade(p);
-            // Snel en agressief bouwen: blijf huizen/hotels zetten zolang er genoeg budget is!
-            const reserve = 150;
-            let builtCount = 0;
-            let builtThisPass = true;
-            while (builtThisPass && p.money > reserve && builtCount < 15) {
-                builtThisPass = false;
-                // Sorteer duurste straten eerst voor maximaal rendement
+
+            const sentProposalToHuman = aiTryTrade(p);
+            if (sentProposalToHuman) return true;
+
+            // Agressief bouwen: bouw door tot budget reserve (€150) op is, duurste straten eerst
+            let builtSomething = true;
+            let safety = 0;
+            while (builtSomething && p.money >= 200 && safety < 25) {
+                builtSomething = false;
+                safety++;
                 const ownedProps = BOARD_DATA
                     .filter(pr => state.properties[pr.id] === p.id && pr.color)
                     .sort((a, b) => b.price - a.price);
@@ -997,18 +1040,17 @@
                         const current = state.houses[pr.id] || 0;
                         const colorProps = BOARD_DATA.filter(x => x.color === pr.color);
                         const minH = Math.min(...colorProps.map(x => state.houses[x.id] || 0));
-                        if (current === minH && current < 5 && p.money >= cost + reserve) {
+                        if (current === minH && current < 5 && p.money >= cost + 150) {
                             p.money -= cost;
                             state.houses[pr.id] = current + 1;
-                            builtCount++;
-                            builtThisPass = true;
+                            addLog(`${p.name} bouwt op ${pr.name}.`);
+                            builtSomething = true;
+                            break;
                         }
                     }
                 }
             }
-            if (builtCount > 0) {
-                addLog(`🏗️ ${p.name} bouwt in één beurt ${builtCount} ${builtCount === 1 ? 'huis/hotel' : 'huizen/hotels'}!`);
-            }
+            return false;
         }
 
         // --- BASIS SPELACTIES ---
@@ -1016,27 +1058,30 @@
         window.addPlayer = function() {
             if (state.setupPlayers.length < 6) {
                 const idx = state.setupPlayers.length;
+                const usedColors = state.setupPlayers.map(p => p.color);
+                const availColor = getFirstAvailableColor(usedColors);
                 state.setupPlayers.push({
                     name: `Speler ${idx + 1}`, isAI: false,
-                    piece: PIECES[idx % PIECES.length].icon, color: COLORS[idx % COLORS.length]
+                    piece: PIECES[idx % PIECES.length].icon, color: availColor
                 });
-                triggerRender();
+                triggerRender(false);
             }
         }
 
         window.removePlayer = function(idx) {
             state.setupPlayers.splice(idx, 1);
-            triggerRender();
+            triggerRender(false);
         }
 
         window.updateSetup = function(idx, field, val) {
             if (field === 'isAI') val = (val === 'true');
             state.setupPlayers[idx][field] = val;
-            triggerRender();
+            triggerRender(false);
         }
 
         window.startGame = function() {
-            state.players = state.setupPlayers.map((p, i) => ({
+            const { players: uniquePlayers, changes } = ensureUniqueColors(state.setupPlayers);
+            state.players = uniquePlayers.map((p, i) => ({
                 id: i, name: p.name, isAI: p.isAI, piece: p.piece, color: p.color,
                 position: 0, money: 1500, inJail: false, jailTurns: 0, bankrupt: false
             }));
@@ -1050,21 +1095,39 @@
             state.tradeAttempts = {};
             state.turnCounter = 0;
             state.gameOver = null;
-            state.isClosed = false;
-            state.showInventory = false;
-            state.showTrade = false;
             state.diceRolled = false;
             state.doublesCount = 0;
-            state.logs = ["Welkom in Nijlen!"];
             state.chanceDeck = shuffle(CHANCE_CARDS);
             state.chestDeck = shuffle(CHEST_CARDS);
+            state.logs = ["Welkom in Nijlen!"];
             state.view = 'playing';
+
             const startIdx = Math.floor(Math.random() * state.players.length);
             state.turn = startIdx;
+            if (changes.length > 0) {
+                addLog(`🎨 Dubbele kleur aangepast: ${changes.join(', ')}`);
+            }
             addLog(`🎲 Spel gestart! ${state.players[startIdx].piece} ${state.players[startIdx].name} mag beginnen!`);
             triggerRender();
             scrollToPlayer(0);
             checkAITurn();
+        }
+
+        window.resetToNewGame = function() {
+            clearTimeout(state.aiTimeout);
+            if (mp.roomRef) { mp.roomRef.off(); mp.roomRef = null; }
+            mp.roomCode = null;
+            mp.isHost = false;
+            mp.myPlayerId = null;
+            mp.lobbyPlayers = [];
+            state.view = 'setup';
+            state.gameOver = null;
+            state.showInventory = false;
+            state.showTrade = false;
+            state.incomingTrade = null;
+            state.pendingDebt = null;
+            state.pendingPurchase = null;
+            triggerRender(false);
         }
 
         function scrollToPlayer(posId) {
@@ -1075,7 +1138,7 @@
         }
 
         function checkAITurn() {
-            if (state.view !== 'playing' || state.pendingDebt || state.pendingPurchase || state.incomingTrade || state.gameOver || state.isClosed) return;
+            if (state.view !== 'playing' || state.pendingDebt || state.pendingPurchase || state.incomingTrade || state.gameOver) return;
             const activePlayers = state.players.filter(x => !x.bankrupt);
             if (activePlayers.length <= 1) return;
 
@@ -1084,47 +1147,17 @@
             if (p && p.isAI && !p.bankrupt) {
                 clearTimeout(state.aiTimeout);
                 state.aiTimeout = setTimeout(() => {
+                    if (state.incomingTrade || state.pendingDebt || state.pendingPurchase || state.gameOver) return;
                     if (!state.diceRolled) handleRollDice();
                     else handleEndTurn();
                 }, 1400);
             }
         }
 
-        window.confirmPurchase = function() {
-            const pp = state.pendingPurchase;
-            if (!pp) return;
-            const p = state.players.find(x => x.id === pp.playerId);
-            const tile = BOARD_DATA[pp.propId];
-            if (p.money < pp.price) {
-                alert(`Je komt nog €${pp.price - p.money} tekort! Leg eerst een eigendom in hypotheek of breek een huis af.`);
-                return;
-            }
-            p.money -= pp.price;
-            state.properties[pp.propId] = pp.playerId;
-            addLog(`🏠 ${p.name} koopt ${tile.name} voor €${pp.price}.`);
-            state.pendingPurchase = null;
-            state.showInventory = false;
-            triggerRender();
-        }
-
-        window.skipPurchase = function() {
-            const pp = state.pendingPurchase;
-            if (!pp) return;
-            const tile = BOARD_DATA[pp.propId];
-            addLog(`⏭️ ${tile.name} niet gekocht.`);
-            state.pendingPurchase = null;
-            state.showInventory = false;
-            triggerRender();
-        }
-
-        window.raiseCashForPurchase = function() {
-            state.showInventory = true;
-            triggerRender();
-        }
-
         window.payJailBail = function() {
             const p = state.players[state.turn];
-            if (!p || !p.inJail || state.diceRolled || state.pendingDebt) return;
+            if (!p || !p.inJail || state.diceRolled || state.pendingDebt || state.pendingPurchase || state.incomingTrade) return;
+            if (!canControlPlayer(p)) return;
             if (p.money < 50) {
                 alert("Je hebt niet genoeg geld (€50 nodig). Verkoop eerst een huis of neem een hypotheek via Eigendommen.");
                 return;
@@ -1138,9 +1171,10 @@
         }
 
         window.handleRollDice = function() {
-            if (state.diceRolled || state.pendingDebt) return;
+            if (state.diceRolled || state.pendingDebt || state.pendingPurchase || state.incomingTrade || state.gameOver) return;
             const p = state.players[state.turn];
-            if (p.bankrupt) return;
+            if (!p || p.bankrupt) return;
+            if (!p.isAI && !isMyTurn()) return;
 
             const d1 = Math.floor(Math.random() * 6) + 1;
             const d2 = Math.floor(Math.random() * 6) + 1;
@@ -1260,23 +1294,14 @@
                             p.money -= tile.price;
                             state.properties[targetPos] = pid;
                             addLog(`${p.name} koopt ${tile.name} (€${tile.price}).`);
-                        } else if (p.money >= tile.price) {
-                            // Koop ook bij weinig reserve als het een set compleet maakt of een tegenstander blokkeert
-                            const isStrategic = tile.color && BOARD_DATA.some(x => x.color === tile.color && state.properties[x.id] !== undefined);
-                            if (isStrategic) {
-                                p.money -= tile.price;
-                                state.properties[targetPos] = pid;
-                                addLog(`${p.name} koopt strategisch ${tile.name} (€${tile.price}).`);
-                            }
                         }
                     } else {
-                        // Mens krijgt ALTIJD de keuze om te kopen, ook als er eerst een hypotheek/verkoop nodig is!
-                        state.pendingPurchase = { playerId: pid, propId: targetPos, price: tile.price };
+                        state.pendingPurchase = { playerId: pid, tileId: targetPos };
                     }
                 }
             } else if (tile.type === 'tax') {
-                addLog(`${p.name} betaalt ${tile.name}: €${tile.amount} (naar pot).`);
-                chargePlayer(pid, tile.amount, null, true, tile.name);
+                addLog(`${p.name} betaalt belasting: €${tile.amount}.`);
+                chargePlayer(pid, tile.amount, null, false, tile.name);
             } else if (tile.type === 'gotojail') {
                 addLog(`Politie! ${p.name} naar de gevangenis.`);
                 p.position = 10; p.inJail = true; p.jailTurns = 0;
@@ -1284,7 +1309,9 @@
             } else if (tile.type === 'chance' || tile.type === 'chest') {
                 const card = drawCard(tile.type);
                 addLog(`🃏 ${tile.name}: ${card.text}`);
-                if (!p.isAI) setTimeout(() => alert(`${tile.name}:\n${card.text}`), 200);
+                if (!p.isAI && (!isOnline() || pid === mp.myPlayerId)) {
+                    setTimeout(() => alert(`${tile.name}:\n${card.text}`), 200);
+                }
 
                 if (card.type === 'money') {
                     if (card.amount > 0) {
@@ -1317,15 +1344,24 @@
         }
 
         window.handleEndTurn = function() {
-            if (state.pendingDebt) {
-                alert("Los eerst je openstaande schuld op!");
-                return;
-            }
+            if (state.pendingDebt) { alert("Los eerst je openstaande schuld op!"); return; }
+            if (state.pendingPurchase) { alert("Kies eerst of je de straat wilt kopen!"); return; }
+            if (state.incomingTrade) { alert("Wacht eerst op antwoord op het handelsvoorstel!"); return; }
+
             const currentP = state.players[state.turn];
-            if (currentP && currentP.isAI && !currentP.bankrupt) aiManageAssets(currentP);
+            if (currentP && !currentP.isAI && !isMyTurn()) return;
+
+            if (currentP && currentP.isAI && !currentP.bankrupt) {
+                const waitingForHumanTrade = aiManageAssets(currentP);
+                if (waitingForHumanTrade) {
+                    triggerRender();
+                    return;
+                }
+            }
 
             state.diceRolled = false;
             state.doublesCount = 0;
+            state.turnCounter++;
 
             let next = state.turn;
             for (let i = 0; i < state.players.length; i++) {
@@ -1333,58 +1369,126 @@
                 if (!state.players[next].bankrupt) break;
             }
             state.turn = next;
-            state.turnCounter++;
             addLog(`--- Beurt: ${state.players[state.turn].name} ---`);
             scrollToPlayer(state.players[state.turn].position);
             triggerRender();
             checkAITurn();
         }
 
-        window.toggleInventory = function() { state.showInventory = !state.showInventory; triggerRender(); }
+        window.toggleInventory = function() { state.showInventory = !state.showInventory; triggerRender(false); }
+
         window.openTrade = function() {
-            if (state.pendingDebt) return;
+            if (state.pendingDebt || state.pendingPurchase || state.incomingTrade) return;
             const p = state.players[state.turn];
+            if (!isMyTurn()) return;
             const target = state.players.find(x => x.id !== p.id && !x.bankrupt);
             if (!target) return;
             state.tradeData = { targetId: target.id, offerCash: 0, askCash: 0, offerProps: [], askProps: [] };
             state.showTrade = true;
-            triggerRender();
+            triggerRender(false);
         }
-        window.closeTrade = function() { state.showTrade = false; triggerRender(); }
+        window.closeTrade = function() { state.showTrade = false; triggerRender(false); }
 
+        // FIX: Handelsvoorstel aan menselijke speler wordt NOOIT automatisch geaccepteerd,
+        // maar als live inkomend voorstel (incomingTrade) naar die speler gestuurd!
         window.executeTrade = function() {
             const p1 = state.players[state.turn];
             const p2 = state.players.find(x => x.id == state.tradeData.targetId);
-            const offerCash = Math.max(0, Number(state.tradeData.offerCash) || 0);
-            const askCash = Math.max(0, Number(state.tradeData.askCash) || 0);
+            if (!p1 || !p2) return;
 
+            const offerCash = Math.max(0, Math.floor(Number(state.tradeData.offerCash) || 0));
+            const askCash = Math.max(0, Math.floor(Number(state.tradeData.askCash) || 0));
+            const offerProps = [...state.tradeData.offerProps];
+            const askProps = [...state.tradeData.askProps];
+
+            if (offerCash === 0 && askCash === 0 && offerProps.length === 0 && askProps.length === 0) {
+                alert("Selecteer minstens één eigendom of geldbedrag om te handelen.");
+                return;
+            }
             if (offerCash > p1.money) { alert("Je hebt niet zoveel geld!"); return; }
             if (askCash > p2.money) { alert(`${p2.name} heeft niet zoveel geld!`); return; }
 
+            // Controleer of er huizen staan op aangeboden/gevraagde kleurseries
+            for (let id of [...offerProps, ...askProps]) {
+                const pr = BOARD_DATA[id];
+                if (pr.color && colorHasHouses(pr.color)) {
+                    alert(`Er staan nog huizen op de kleurserie van ${pr.name}. Verkoop eerst alle huizen in die kleur voordat je ruilt.`);
+                    return;
+                }
+            }
+
             if (p2.isAI) {
-                const accepted = evaluateTradeForAI(p2, p1, state.tradeData.askProps, state.tradeData.offerProps, askCash, offerCash);
+                const accepted = evaluateTradeForAI(p2, p1, askProps, offerProps, askCash, offerCash);
                 if (!accepted) {
                     alert(`${p2.name} weigert het voorstel! (Niet voordelig genoeg of geeft je een set cadeau).`);
                     closeTrade();
                     return;
                 } else {
                     alert(`${p2.name} accepteert de deal!`);
+                    p1.money = p1.money - offerCash + askCash;
+                    p2.money = p2.money - askCash + offerCash;
+                    offerProps.forEach(id => { state.properties[id] = p2.id; state.houses[id] = 0; });
+                    askProps.forEach(id => { state.properties[id] = p1.id; state.houses[id] = 0; });
+                    addLog(`🤝 ${p1.name} en ${p2.name} hebben gehandeld.`);
+                    state.showTrade = false;
+                    triggerRender();
                 }
             } else {
-                if (!window.confirm(`${p2.name}, accepteer je deze ruil?`)) {
-                    closeTrade();
+                // Menselijke tegenspeler: stuur live voorstel naar p2 (moet zelf accepteren of weigeren!)
+                state.incomingTrade = {
+                    fromId: p1.id,
+                    toId: p2.id,
+                    offerProps: offerProps,
+                    askProps: askProps,
+                    offerCash: offerCash,
+                    askCash: askCash,
+                    isHumanTrade: true
+                };
+                state.showTrade = false;
+                addLog(`📨 ${p1.name} stuurt een handelsvoorstel naar ${p2.name}.`);
+                triggerRender();
+            }
+        }
+
+        window.respondIncomingTrade = function(accept) {
+            if (!state.incomingTrade) return;
+            const tr = state.incomingTrade;
+            const fromP = state.players.find(x => x.id === tr.fromId);
+            const toP = state.players.find(x => x.id === tr.toId);
+            if (!fromP || !toP) { state.incomingTrade = null; triggerRender(); return; }
+            if (isOnline() && toP.id !== mp.myPlayerId) return;
+
+            if (accept) {
+                const offerCash = Number(tr.offerCash) || 0;
+                const askCash = Number(tr.askCash) || 0;
+                if (fromP.money < offerCash || toP.money < askCash) {
+                    alert("Een van de spelers heeft niet meer genoeg geld voor deze ruil.");
+                    state.incomingTrade = null;
+                    triggerRender();
                     return;
                 }
+                fromP.money = fromP.money - offerCash + askCash;
+                toP.money = toP.money - askCash + offerCash;
+                (tr.offerProps || []).forEach(id => { state.properties[id] = toP.id; state.houses[id] = 0; });
+                (tr.askProps || []).forEach(id => { state.properties[id] = fromP.id; state.houses[id] = 0; });
+                addLog(`✅ ${toP.name} accepteert het handelsvoorstel van ${fromP.name}!`);
+            } else {
+                addLog(`❌ ${toP.name} weigert het handelsvoorstel van ${fromP.name}.`);
             }
 
-            p1.money = p1.money - offerCash + askCash;
-            p2.money = p2.money - askCash + offerCash;
+            state.incomingTrade = null;
+            triggerRender();
+            checkAITurn();
+        }
 
-            state.tradeData.offerProps.forEach(id => { state.properties[id] = p2.id; state.houses[id] = 0; });
-            state.tradeData.askProps.forEach(id => { state.properties[id] = p1.id; state.houses[id] = 0; });
-
-            addLog(`🤝 ${p1.name} en ${p2.name} hebben gehandeld.`);
-            closeTrade();
+        window.cancelOutgoingTrade = function() {
+            if (!state.incomingTrade) return;
+            const tr = state.incomingTrade;
+            if (isOnline() && tr.fromId !== mp.myPlayerId) return;
+            const fromP = state.players.find(x => x.id === tr.fromId);
+            addLog(`🚫 ${fromP ? fromP.name : 'Speler'} trekt het handelsvoorstel in.`);
+            state.incomingTrade = null;
+            triggerRender();
         }
 
         window.toggleTradeProp = function(type, id) {
@@ -1392,54 +1496,6 @@
             const idx = arr.indexOf(id);
             if (idx > -1) arr.splice(idx, 1); else arr.push(id);
             renderModals();
-        }
-
-        window.resetToNewGame = function() {
-            clearTimeout(state.aiTimeout);
-            if (mp.roomRef) { mp.roomRef.off(); mp.roomRef = null; }
-            mp.roomCode = null;
-            mp.isHost = false;
-            mp.myPlayerId = null;
-            mp.lobbyPlayers = [];
-            state.view = 'setup';
-            state.players = [];
-            state.turn = 0;
-            state.properties = {};
-            state.houses = {};
-            state.mortgaged = {};
-            state.pot = 0;
-            state.pendingDebt = null;
-            state.pendingPurchase = null;
-            state.incomingTrade = null;
-            state.tradeAttempts = {};
-            state.turnCounter = 0;
-            state.gameOver = null;
-            state.isClosed = false;
-            state.showInventory = false;
-            state.showTrade = false;
-            state.diceRolled = false;
-            state.doublesCount = 0;
-            state.logs = ["Welkom in Nijlen!"];
-            triggerRender();
-        }
-
-        window.quitGame = function() {
-            clearTimeout(state.aiTimeout);
-            state.isClosed = true;
-            state.gameOver = null;
-            try { window.close(); } catch (e) {}
-            document.getElementById('setup-view').style.display = 'none';
-            document.getElementById('game-view').style.display = 'none';
-            document.getElementById('modal-container').innerHTML = `
-                <div style="height:100vh; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:30px; text-align:center; background:#f0f4f0;">
-                    <div style="background:white; padding:30px 25px; border-radius:20px; box-shadow:0 4px 15px rgba(0,0,0,0.1); max-width:400px; width:100%;">
-                        <div style="font-size:48px; margin-bottom:10px;">👋</div>
-                        <h2 style="color:#2e7d32; margin:0 0 10px 0;">Spel Afgesloten</h2>
-                        <p style="color:#555; font-size:15px; margin:0 0 20px 0;">Bedankt voor het spelen van Naale Vastgoed! Je mag dit tabblad nu sluiten.</p>
-                        <button class="blue" onclick="resetToNewGame()" style="margin:0;">Toch een Nieuw Spel starten</button>
-                    </div>
-                </div>
-            `;
         }
 
         // --- RENDERING ---
@@ -1464,7 +1520,7 @@
                             ${PIECES.map(pc => `<option value="${pc.icon}" ${p.piece === pc.icon ? 'selected' : ''}>${pc.icon} ${pc.name}</option>`).join('')}
                         </select>
                         <select onchange="updateSetup(${idx}, 'color', this.value)" style="background:${p.color}; color:white;">
-                            ${COLORS.map(c => `<option value="${c}" ${p.color === c ? 'selected' : ''}>${c}</option>`).join('')}
+                            ${COLOR_OPTIONS.map(c => `<option value="${c.hex}" style="background:${c.hex}; color:white;" ${p.color === c.hex ? 'selected' : ''}>${c.name}</option>`).join('')}
                         </select>
                         ${state.setupPlayers.length > 2 ? `<button class="red" onclick="removePlayer(${idx})">Verwijder Speler</button>` : ''}
                     </div>`;
@@ -1474,7 +1530,7 @@
             } else {
                 if (!mp.roomCode) {
                     html += `
-                        ${!firebaseReady ? `<div style="background:#fff3e0; border:1px solid #ff9800; padding:12px; border-radius:10px; margin-bottom:15px; font-size:13px; color:#e65100;">⚠️ <b>Firebase nog niet ingesteld:</b> Vul eerst je Firebase-gegevens in bovenaan de code (<code>FIREBASE_CONFIG</code>) om online te spelen.</div>` : ''}
+                        ${!firebaseReady ? `<div style="background:#fff3e0; border:1px solid #ff9800; padding:12px; border-radius:10px; margin-bottom:15px; font-size:13px; color:#e65100;">⚠️ <b>Firebase offline:</b> Geen verbinding met de database (lokaal spelen werkt altijd).</div>` : ''}
                         <div class="player-row">
                             <strong style="color:#2e7d32;">Jouw Profiel</strong>
                             <input type="text" placeholder="Jouw naam" value="${mp.myName}" onchange="mp.myName = this.value">
@@ -1482,7 +1538,7 @@
                                 ${PIECES.map(pc => `<option value="${pc.icon}" ${mp.myPiece === pc.icon ? 'selected' : ''}>${pc.icon} ${pc.name}</option>`).join('')}
                             </select>
                             <select onchange="mp.myColor = this.value; renderSetup()" style="background:${mp.myColor}; color:white;">
-                                ${COLORS.map(c => `<option value="${c}" ${mp.myColor === c ? 'selected' : ''}>${c}</option>`).join('')}
+                                ${COLOR_OPTIONS.map(c => `<option value="${c.hex}" style="background:${c.hex}; color:white;" ${mp.myColor === c.hex ? 'selected' : ''}>${c.name}</option>`).join('')}
                             </select>
                         </div>
                         <button onclick="createOnlineRoom()" style="padding:18px; font-size:18px;">🏠 Nieuwe Kamer Maken</button>
@@ -1504,8 +1560,11 @@
                             <div style="margin-top:8px;">
                                 ${mp.lobbyPlayers.map(p => `
                                     <div class="lobby-player">
-                                        <span>${p.piece} <b>${p.name}</b> ${p.isAI ? '(AI)' : ''}</span>
-                                        <span style="width:16px; height:16px; border-radius:50%; background:${p.color}; display:inline-block;"></span>
+                                        <span>${p.piece} <b>${p.name}</b> ${p.isAI ? '(AI)' : ''} ${p.id === mp.myPlayerId ? '(Jij)' : ''}</span>
+                                        <span style="display:flex; align-items:center; gap:6px; font-size:12px; color:#555;">
+                                            ${getColorName(p.color)}
+                                            <span style="width:16px; height:16px; border-radius:50%; background:${p.color}; display:inline-block; border:1px solid rgba(0,0,0,0.2);"></span>
+                                        </span>
                                     </div>
                                 `).join('')}
                             </div>
@@ -1539,15 +1598,37 @@
 
         function renderDebtBar() {
             const el = document.getElementById('debt-bar');
-            if (!state.pendingDebt) { el.innerHTML = ''; return; }
-            const d = state.pendingDebt;
-            const p = state.players.find(x => x.id === d.playerId);
-            el.innerHTML = `
-                <div class="debt-banner">
-                    <span>⚠️ Schuld: €${d.amount} (Je hebt €${p.money})</span>
-                    <button onclick="toggleInventory()">Los op</button>
-                </div>
-            `;
+            let html = '';
+
+            if (state.pendingDebt) {
+                const d = state.pendingDebt;
+                const p = state.players.find(x => x.id === d.playerId);
+                if (p) {
+                    html += `
+                        <div class="debt-banner">
+                            <span>⚠️ Schuld ${p.name}: €${d.amount} (Saldo €${p.money})</span>
+                            ${canControlPlayer(p) ? `<button onclick="toggleInventory()">Los op</button>` : ''}
+                        </div>
+                    `;
+                }
+            }
+
+            if (state.incomingTrade) {
+                const tr = state.incomingTrade;
+                const fromP = state.players.find(x => x.id === tr.fromId);
+                const toP = state.players.find(x => x.id === tr.toId);
+                // Toon wachtbalk aan de zender (en toeschouwers) zolang de ontvanger nog niet heeft geantwoord
+                if (fromP && toP && isOnline() && tr.toId !== mp.myPlayerId) {
+                    html += `
+                        <div class="trade-wait-banner">
+                            <span>⏳ Wachten op ${toP.name} voor handelsvoorstel van ${fromP.name}...</span>
+                            ${tr.fromId === mp.myPlayerId ? `<button onclick="cancelOutgoingTrade()">Intrekken</button>` : ''}
+                        </div>
+                    `;
+                }
+            }
+
+            el.innerHTML = html;
         }
 
         function renderBoard() {
@@ -1586,7 +1667,7 @@
             const p = state.players[state.turn];
             if (!p) return;
             const myTurn = isMyTurn();
-            const locked = !!(state.pendingDebt || state.pendingPurchase);
+            const locked = !!(state.pendingDebt || state.pendingPurchase || state.incomingTrade || state.gameOver);
             const btnRollStyle = (state.diceRolled || !myTurn || locked) ? 'background:#eee; color:#888' : 'background:#4caf50; color:white';
             const btnEndStyle = (!state.diceRolled || !myTurn || locked) ? 'background:#eee; color:#888' : 'background:#f44336; color:white';
 
@@ -1610,26 +1691,89 @@
         function renderModals() {
             let html = '';
 
+            if (state.gameOver) {
+                html += `<div class="modal-overlay"><div class="modal" style="text-align:center;">
+                    <h2 style="color:#2e7d32;">🏆 ${state.gameOver.winnerPiece} ${state.gameOver.winnerName} WINT!</h2>
+                    <p style="font-size:15px; color:#555;">Bedankt voor het spelen van Naale Vastgoed!</p>
+                    <button onclick="resetToNewGame()" style="margin-top:10px; padding:16px; font-size:18px;">🔄 Nieuw Spel</button>
+                </div></div>`;
+                document.getElementById('modal-container').innerHTML = html;
+                return;
+            }
+
+            if (state.incomingTrade && (!isOnline() || state.incomingTrade.toId === mp.myPlayerId)) {
+                const tr = state.incomingTrade;
+                const fromP = state.players.find(x => x.id === tr.fromId);
+                const toP = state.players.find(x => x.id === tr.toId);
+                if (fromP && toP) {
+                    const offerNames = (tr.offerProps || []).map(id => BOARD_DATA[id].name);
+                    const askNames = (tr.askProps || []).map(id => BOARD_DATA[id].name);
+                    html += `<div class="modal-overlay"><div class="modal">
+                        <h2>🤝 Handelsvoorstel voor ${toP.piece} ${toP.name}</h2>
+                        <p style="margin-top:0; font-size:14px; color:#555;"><b>${fromP.piece} ${fromP.name}</b> stelt de volgende ruil voor:</p>
+                        <div class="trade-section">
+                            <h4>Jij ontvangt:</h4>
+                            <div style="font-size:14px;">
+                                ${tr.offerCash > 0 ? `<div>💶 <b>€${tr.offerCash}</b> cash</div>` : ''}
+                                ${offerNames.length ? `<div>🏠 ${offerNames.join(', ')}</div>` : ''}
+                                ${tr.offerCash <= 0 && !offerNames.length ? '<i>Niets</i>' : ''}
+                            </div>
+                        </div>
+                        <div class="trade-section">
+                            <h4>Jij geeft:</h4>
+                            <div style="font-size:14px;">
+                                ${tr.askCash > 0 ? `<div>💶 <b>€${tr.askCash}</b> cash</div>` : ''}
+                                ${askNames.length ? `<div>🏠 ${askNames.join(', ')}</div>` : ''}
+                                ${tr.askCash <= 0 && !askNames.length ? '<i>Niets</i>' : ''}
+                            </div>
+                        </div>
+                        <button onclick="respondIncomingTrade(true)">✅ Accepteren</button>
+                        <button class="red" onclick="respondIncomingTrade(false)" style="margin-top:0;">❌ Weigeren</button>
+                    </div></div>`;
+                    document.getElementById('modal-container').innerHTML = html;
+                    return;
+                }
+            }
+
+            if (state.pendingPurchase && !state.showInventory && (!isOnline() || state.pendingPurchase.playerId === mp.myPlayerId)) {
+                const pp = state.pendingPurchase;
+                const p = state.players.find(x => x.id === pp.playerId);
+                const tile = BOARD_DATA[pp.tileId];
+                if (p && tile) {
+                    const canAfford = p.money >= tile.price;
+                    html += `<div class="modal-overlay"><div class="modal">
+                        <h2>🏠 ${tile.name} kopen?</h2>
+                        <p style="font-size:15px;">Prijs: <b>€${tile.price}</b> | Jouw saldo: <b>€${p.money}</b></p>
+                        ${!canAfford ? `<p style="color:#d32f2f; font-size:14px;">Je komt €${tile.price - p.money} tekort. Je kan eerst een hypotheek nemen of huizen verkopen!</p>` : ''}
+                        <button onclick="confirmPendingPurchase()" ${canAfford ? '' : 'disabled'}>✅ Koop voor €${tile.price}</button>
+                        ${!canAfford ? `<button class="blue" onclick="openInventoryForPurchase()">🎒 Geld vrijmaken (Hypotheek / Verkoop)</button>` : ''}
+                        <button class="dark" onclick="declinePendingPurchase()">❌ Sla over</button>
+                    </div></div>`;
+                    document.getElementById('modal-container').innerHTML = html;
+                    return;
+                }
+            }
+
             if (state.showInventory) {
                 const activeP = state.players[state.turn];
                 html += `<div class="modal-overlay"><div class="modal"><h2>Eigendommen & Beheer</h2>`;
 
-                if (state.pendingPurchase) {
+                if (state.pendingPurchase && (!isOnline() || state.pendingPurchase.playerId === mp.myPlayerId)) {
                     const pp = state.pendingPurchase;
-                    const ppPlayer = state.players.find(x => x.id === pp.playerId);
-                    const ppTile = BOARD_DATA[pp.propId];
-                    const canBuyNow = ppPlayer.money >= pp.price;
+                    const p = state.players.find(x => x.id === pp.playerId);
+                    const tile = BOARD_DATA[pp.tileId];
+                    const canAfford = p.money >= tile.price;
                     html += `<div style="background:#e8f5e9; border:2px solid #2e7d32; padding:12px; border-radius:10px; margin-bottom:15px;">
-                        <strong style="color:#1b5e20;">🏠 Aankoop: ${ppTile.name} (€${pp.price})</strong>
-                        <div style="margin:6px 0; font-size:14px;">Jouw saldo: <b>€${ppPlayer.money}</b> ${canBuyNow ? '(Genoeg om te kopen!)' : `(Nog €${pp.price - ppPlayer.money} nodig — leg hypotheek of verkoop huis)`}</div>
+                        <strong style="color:#1b5e20;">🏠 Aankoop wachtend: ${tile.name} (€${tile.price})</strong>
+                        <div style="margin:6px 0; font-size:14px;">Jouw saldo: <b>€${p.money}</b> ${canAfford ? '(Genoeg!)' : `(Nog €${tile.price - p.money} nodig)`}</div>
                         <div style="display:flex; gap:8px; margin-top:8px;">
-                            <button onclick="confirmPurchase()" ${canBuyNow ? '' : 'disabled'} style="margin:0; padding:10px;">✅ Koop (€${pp.price})</button>
-                            <button class="red" onclick="skipPurchase()" style="margin:0; padding:10px;">❌ Overslaan</button>
+                            <button onclick="confirmPendingPurchase()" ${canAfford ? '' : 'disabled'} style="margin:0; padding:10px;">✅ Koop €${tile.price}</button>
+                            <button class="dark" onclick="declinePendingPurchase()" style="margin:0; padding:10px;">Sla over</button>
                         </div>
                     </div>`;
                 }
 
-                if (state.pendingDebt) {
+                if (state.pendingDebt && (!isOnline() || state.pendingDebt.playerId === mp.myPlayerId)) {
                     const d = state.pendingDebt;
                     const dp = state.players.find(x => x.id === d.playerId);
                     const canPay = dp.money >= d.amount;
@@ -1647,7 +1791,7 @@
                     const props = Object.keys(state.properties).filter(k => state.properties[k] == p.id).map(k => BOARD_DATA[k]);
                     const isMyControl = (canControlPlayer(p) && (p.id === activeP.id || (state.pendingDebt && state.pendingDebt.playerId === p.id) || (state.pendingPurchase && state.pendingPurchase.playerId === p.id)));
 
-                    html += `<div style="margin-bottom: 15px; padding: 10px; background: ${p.bankrupt ? '#eee' : '#f9f9f9'}; border-radius: 10px; opacity: ${p.bankrupt ? 0.6 : 1};">
+                    html += `<div style="margin-bottom: 15px; padding: 10px; background: ${p.bankrupt ? '#eee' : '#f9f9f9'}; border-radius: 10px; opacity: ${p.bankrupt ? 0.6 : 1}; border-left: 5px solid ${p.color};">
                         <div style="display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 5px;">
                             <span>${p.piece} ${p.name} ${p.bankrupt ? '(FAILLIET)' : ''}</span>
                             <span>€ ${p.money}</span>
@@ -1706,7 +1850,7 @@
                 html += `</select>
                 <div class="trade-section">
                     <h4>Jouw Aanbod (${p1.name} - €${p1.money})</h4>
-                    <input type="number" placeholder="Geld geven" value="${state.tradeData.offerCash}" onchange="state.tradeData.offerCash = this.value">
+                    <input type="number" min="0" placeholder="Geld geven" value="${state.tradeData.offerCash}" oninput="state.tradeData.offerCash = this.value">
                     <div class="checkbox-list" style="margin-top: 10px;">`;
                 Object.keys(state.properties).filter(k => state.properties[k] == p1.id).forEach(k => {
                     const checked = state.tradeData.offerProps.includes(parseInt(k)) ? 'checked' : '';
@@ -1715,90 +1859,22 @@
                 html += `</div></div>
                 <div class="trade-section">
                     <h4>Jouw Vraag</h4>
-                    <input type="number" placeholder="Geld vragen" value="${state.tradeData.askCash}" onchange="state.tradeData.askCash = this.value">
+                    <input type="number" min="0" placeholder="Geld vragen" value="${state.tradeData.askCash}" oninput="state.tradeData.askCash = this.value">
                     <div class="checkbox-list" style="margin-top: 10px;">`;
                 Object.keys(state.properties).filter(k => state.properties[k] == state.tradeData.targetId).forEach(k => {
                     const checked = state.tradeData.askProps.includes(parseInt(k)) ? 'checked' : '';
                     html += `<label><input type="checkbox" ${checked} onchange="toggleTradeProp('askProps', ${k})"> ${BOARD_DATA[k].name}</label>`;
                 });
                 html += `</div></div>
-                <button onclick="executeTrade()">Voorstel Doen</button>
+                <button onclick="executeTrade()">Voorstel Versturen</button>
                 <button class="dark" onclick="closeTrade()">Annuleren</button>
                 </div></div>`;
-            }
-
-            if (state.pendingPurchase && !state.showInventory && !state.gameOver && (!isOnline() || state.pendingPurchase.playerId === mp.myPlayerId)) {
-                const pp = state.pendingPurchase;
-                const ppPlayer = state.players.find(x => x.id === pp.playerId);
-                const ppTile = BOARD_DATA[pp.propId];
-                const canBuy = ppPlayer.money >= pp.price;
-                html += `<div class="modal-overlay" style="align-items: center; padding: 20px;">
-                    <div class="modal" style="border-radius: 20px; max-width: 420px; text-align: center;">
-                        <h2 style="color: #2e7d32; margin-bottom: 8px;">🏠 ${ppTile.name} kopen?</h2>
-                        <p style="font-size: 16px; margin: 0 0 10px 0;">Prijs: <b>€${pp.price}</b> — Jouw saldo: <b>€${ppPlayer.money}</b></p>
-                        ${!canBuy ? `<p style="font-size: 13px; color: #c62828; margin: 0 0 15px 0;">Je komt €${pp.price - ppPlayer.money} tekort. Je kunt eigendommen in hypotheek leggen of huizen afbreken om dit toch te kopen!</p>` : `<p style="font-size: 13px; color: #555; margin: 0 0 15px 0;">Wil je dit eigendom toevoegen aan je imperium?</p>`}
-                        <div style="display: flex; flex-direction: column; gap: 10px;">
-                            ${canBuy
-                                ? `<button onclick="confirmPurchase()" style="margin: 0; background: #4caf50;">✅ Kopen voor €${pp.price}</button>`
-                                : `<button class="purple" onclick="raiseCashForPurchase()" style="margin: 0;">🎒 Geld vrijmaken (Hypotheek / Verkoop)</button>`
-                            }
-                            <button class="dark" onclick="skipPurchase()" style="margin: 0;">❌ Overslaan</button>
-                        </div>
-                    </div>
-                </div>`;
-            }
-
-            if (state.incomingTrade && !state.gameOver && (!isOnline() || state.incomingTrade.toId === mp.myPlayerId)) {
-                const tr = state.incomingTrade;
-                const fromP = state.players.find(p => p.id === tr.fromId);
-                const toP = state.players.find(p => p.id === tr.toId);
-                const offerItems = [
-                    ...(tr.offerCash > 0 ? [`€${tr.offerCash} cash`] : []),
-                    ...tr.offerProps.map(id => BOARD_DATA[id].name)
-                ];
-                const askItems = [
-                    ...(tr.askCash > 0 ? [`€${tr.askCash} cash`] : []),
-                    ...tr.askProps.map(id => BOARD_DATA[id].name)
-                ];
-                html += `<div class="modal-overlay" style="align-items: center; padding: 20px;">
-                    <div class="modal" style="border-radius: 20px; max-width: 440px;">
-                        <h2 style="color: #e65100; margin-bottom: 8px;">🤝 Handelsvoorstel van ${fromP.piece} ${fromP.name}</h2>
-                        <p style="font-size: 13px; color: #555; margin: 0 0 15px 0;">Voor <b>${toP.piece} ${toP.name}</b> — ${tr.reason}</p>
-                        <div class="trade-section" style="margin-bottom: 10px;">
-                            <h4 style="color: #2e7d32;">Jij krijgt:</h4>
-                            <div style="font-size: 15px; font-weight: bold;">${offerItems.join(', ') || 'Niets'}</div>
-                        </div>
-                        <div class="trade-section" style="margin-bottom: 18px;">
-                            <h4 style="color: #c62828;">Jij geeft:</h4>
-                            <div style="font-size: 15px; font-weight: bold;">${askItems.join(', ') || 'Niets'}</div>
-                        </div>
-                        <div style="display: flex; gap: 10px;">
-                            <button onclick="respondIncomingTrade(true)" style="margin: 0; background: #4caf50;">✅ Accepteren</button>
-                            <button class="red" onclick="respondIncomingTrade(false)" style="margin: 0;">❌ Weigeren</button>
-                        </div>
-                    </div>
-                </div>`;
-            }
-
-            if (state.gameOver) {
-                const go = state.gameOver;
-                const accent = go.won ? '#2e7d32' : '#d32f2f';
-                html += `<div class="modal-overlay" style="align-items: center; padding: 20px;">
-                    <div class="modal" style="border-radius: 20px; text-align: center; padding: 30px 20px; max-width: 420px;">
-                        <h2 style="color: ${accent}; font-size: 26px; border: none; margin-bottom: 10px; padding-bottom: 0;">${go.title}</h2>
-                        <p style="font-size: 16px; color: #444; margin: 0 0 25px 0; line-height: 1.4;">${go.message}</p>
-                        <div style="display: flex; flex-direction: column; gap: 10px;">
-                            <button onclick="resetToNewGame()" style="margin: 0; padding: 16px; font-size: 17px; background: #4caf50;">🔄 Nieuw Spel</button>
-                            <button class="red" onclick="quitGame()" style="margin: 0; padding: 16px; font-size: 17px;">🚪 Afsluiten</button>
-                        </div>
-                    </div>
-                </div>`;
             }
 
             document.getElementById('modal-container').innerHTML = html;
         }
 
-        triggerRender();
+        triggerRender(false);
     </script>
 </body>
 </html>
